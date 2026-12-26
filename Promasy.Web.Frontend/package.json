@@ -15,7 +15,7 @@
     "jwt-decode": "^4.0.0",
     "pinia": "^4.1.1",
     "primeicons": "^7.0.0",
-    "primevue": "^4.5.5",
+    "primevue": "^5.0.6",
     "tailwindcss-primeui": "^0.6.1",
     "tinycolor2": "^1.6.0",
     "unplugin": "^3.8.0",
