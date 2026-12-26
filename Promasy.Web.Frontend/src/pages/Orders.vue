@@ -266,7 +266,6 @@ import {getRolesAsSelectItems, RoleEnum} from "@/constants/RoleEnum";
 import DepartmentsApi from "@/services/api/departments";
 import EmployeesApi, { EmployeeShort } from "@/services/api/employees";
 import FinanceSourcesApi from "@/services/api/finances";
-import FinanceSubDepartmentsApi from "@/services/api/finance-sub-departments";
 import OrdersApi, { ExportToPdfRequest, Order, OrderShort } from "@/services/api/orders";
 import SubDepartmentsApi from "@/services/api/sub-departments";
 import FilesApi from "@/services/api/files";
@@ -401,7 +400,7 @@ async function initAsync() {
   }
   const selectedFinanceSourceId = parseInt(route.params.financeId?.toString());
   if (!isDepartmentLocked.value && isNaN(selectedDepartmentId) && !isNaN(selectedSubDepartmentId) && !isNaN(selectedFinanceSourceId) && isSuccess) {
-    isSuccess = await setFinanceSubDepartmentAsync(selectedSubDepartmentId, selectedFinanceSourceId);
+    isSuccess = await setSubDepartmentWithDepartmentAsync(selectedSubDepartmentId);
   }
   if (!isNaN(selectedFinanceSourceId) && isSuccess) {
     isSuccess = await setFinanceSourceAsync(selectedFinanceSourceId);
@@ -451,21 +450,28 @@ async function setSubDepartmentAsync(id: number) {
   return response.success;
 }
 
-// this route has no department, so it is taken from the finance sub-department
-async function setFinanceSubDepartmentAsync(id: number, financeId: number) {
-  const response = await FinanceSubDepartmentsApi.get(id, financeId);
-  if (response.success) {
-    const data = response.data!;
-    if (departmentId.value !== data.departmentId) {
-      departments.value = [ { text: data.department, value: data.departmentId } ];
-      departmentId.value = data.departmentId;
-      // the selector resets the sub-department when the department changes
-      await nextTick();
-    }
-    subDepartments.value = [ { text: data.subDepartment, value: data.subDepartmentId } ];
-    subDepartmentId.value = data.subDepartmentId;
+// this route has no department, so it is taken from the sub-department.
+// The finance sub-department can not be used, it does not exist when there is no budget
+async function setSubDepartmentWithDepartmentAsync(id: number) {
+  if (departmentId.value && subDepartmentId.value === id) {
+    return true;
   }
-  return response.success;
+  // the API finds the sub-department by its own id, the department in the path is not used
+  const response = await SubDepartmentsApi.getById(id, sessionStore.user!.organizationId, departmentId.value);
+  if (!response.success) {
+    return false;
+  }
+  const data = response.data!;
+  if (departmentId.value !== data.departmentId) {
+    if (!await setDepartmentAsync(data.departmentId)) {
+      return false;
+    }
+    // the selector resets the sub-department when the department changes
+    await nextTick();
+  }
+  subDepartments.value = [ { text: data.name, value: data.id } ];
+  subDepartmentId.value = data.id;
+  return true;
 }
 
 async function setFinanceSourceAsync(id: number) {
