@@ -128,7 +128,7 @@ public class SuppliersModuleTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created, (await SendAsync(HttpMethod.Post, body: new { name = longest })).StatusCode);
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-015")]
+    [Fact, Trait("Bug", "BUG-015")]
     public async Task Wildcards_in_the_name_are_plain_text()
     {
         Add("Box");

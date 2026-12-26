@@ -178,10 +178,10 @@ export const useSessionStore = defineStore("session", {
       return false;
     },
     loginWithToken(token: string) {
-      const decodedToken = jwtDecode<Record<string, string>>(token);
+      const decodedToken = jwtDecode<Record<string, string> & { role?: string | string[] }>(token);
       this.user = {
         token: token,
-        roles: decodedToken[claims.roles].split(",").map(r => parseInt(r)),
+        roles: parseRoles(decodedToken.role),
         id: parseInt(decodedToken[claims.id]),
         firstName: decodedToken[claims.firstName],
         middleName: decodedToken[claims.middleName],
@@ -252,6 +252,13 @@ export const useSessionStore = defineStore("session", {
   },
 });
 
+/**
+ * The claim is a string for one role, an array for several and is missing without roles
+ */
+function parseRoles(claim: string | string[] | undefined): number[] {
+  return [claim ?? []].flat().map(r => parseInt(r));
+}
+
 function getUrl(url: string | undefined) {
   return url ?? "/";
 }
@@ -300,6 +307,5 @@ const claims = {
   subDepartment: 'subDepartment',
   organizationId: 'organizationId',
   departmentId: 'departmentId',
-  subDepartmentId: 'subDepartmentId',
-  roles: 'role'
+  subDepartmentId: 'subDepartmentId'
 }

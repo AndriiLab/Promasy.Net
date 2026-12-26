@@ -99,7 +99,6 @@ public class CompositionTests(ApplicationFixture fixture) : IClassFixture<Applic
     {
         Assert.Equal(
             [
-                "GET /api/auth/permissions",
                 "GET /api/auth/refresh",
                 "GET /api/finances/all-fund-types",
                 "GET /api/organizations/all-city-types",
@@ -118,6 +117,7 @@ public class CompositionTests(ApplicationFixture fixture) : IClassFixture<Applic
     {
         Assert.Equal(
             [
+                "GET /api/auth/permissions",
                 "GET /api/cpv",
                 "GET /api/cpv/{code}",
                 "GET /api/dashboard/funding-left",
@@ -193,9 +193,9 @@ public class CompositionTests(ApplicationFixture fixture) : IClassFixture<Applic
     [InlineData("Unit not exists")]
     public void Messages_are_translated(string text) => AssertTranslated(typeof(SharedResource), text);
 
-    [Theory(Explicit = true), Trait("Bug", "BUG-037")]
-    [InlineData("Manufacturer not exist")]
-    [InlineData("Employee {0} not exist or not have Role {1}")]
+    [Theory, Trait("Bug", "BUG-037")]
+    [InlineData("Manufacturer not exists")]
+    [InlineData("Employee {0} not exist or not have role {1}")]
     public void Every_message_is_translated(string text) => AssertTranslated(typeof(SharedResource), text);
 
     [Theory]

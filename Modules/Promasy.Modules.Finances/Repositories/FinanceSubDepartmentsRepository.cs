@@ -122,8 +122,8 @@ internal class FinanceSubDepartmentsRepository : IFinanceSubDepartmentRules, IFi
             .Where(f => f.FinanceSourceId == financeSourceId);
         if (!string.IsNullOrEmpty(request.Search))
         {
-            query = query.Where(f => EF.Functions.ILike(f.SubDepartment.Name, $"%{request.Search}%") ||
-                                     EF.Functions.ILike(f.SubDepartment.Department.Name, $"%{request.Search}%"));
+            query = query.Where(f => EF.Functions.ILike(f.SubDepartment.Name, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter) ||
+                                     EF.Functions.ILike(f.SubDepartment.Department.Name, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter));
         }
 
         return query

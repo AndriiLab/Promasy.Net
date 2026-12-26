@@ -27,12 +27,12 @@ internal class ReasonForSupplierChoiceRepository : IReasonForSupplierChoiceRules
 
     public async Task<bool> IsNameUniqueAsync(string name, CancellationToken ct)
     {
-        return await _database.ReasonForSupplierChoice.AnyAsync(r => EF.Functions.ILike(r.Name, name), ct) == false;
+        return await _database.ReasonForSupplierChoice.AnyAsync(r => EF.Functions.ILike(r.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public async Task<bool> IsNameUniqueAsync(string name, int id, CancellationToken ct)
     {
-        return await _database.ReasonForSupplierChoice.Where(r => r.Id != id).AnyAsync(u => EF.Functions.ILike(u.Name, name), ct) == false;
+        return await _database.ReasonForSupplierChoice.Where(r => r.Id != id).AnyAsync(u => EF.Functions.ILike(u.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public Task<bool> IsUsedAsync(int id, CancellationToken ct)
@@ -46,7 +46,7 @@ internal class ReasonForSupplierChoiceRepository : IReasonForSupplierChoiceRules
             .AsNoTracking();
         if (!string.IsNullOrEmpty(request.Search))
         {
-            query = query.Where(r => EF.Functions.ILike(r.Name, $"%{request.Search}%"));
+            query = query.Where(r => EF.Functions.ILike(r.Name, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter));
         }
 
         return query

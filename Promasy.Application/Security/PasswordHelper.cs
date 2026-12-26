@@ -9,13 +9,20 @@ namespace Promasy.Application.Security;
 public static class PasswordHelper
 {
     /// <summary>
+    /// BCrypt ignores all further bytes.
+    /// </summary>
+    private const int MaxBCryptBytes = 72;
+
+    /// <summary>
     /// Hashes the password with BCrypt. The salt is a part of the hash.
     /// </summary>
     public static string Hash(string password)
     {
         ArgumentNullException.ThrowIfNull(password);
 
-        return BCrypt.Net.BCrypt.HashPassword(password);
+        return IsTooLongForBCrypt(password)
+            ? BCrypt.Net.BCrypt.EnhancedHashPassword(password)
+            : BCrypt.Net.BCrypt.HashPassword(password);
     }
 
     /// <summary>
@@ -40,8 +47,15 @@ public static class PasswordHelper
             return string.Equals(calculatedHash, hash);
         }
 
-        return BCrypt.Net.BCrypt.Verify(password, hash);
+        return IsTooLongForBCrypt(password)
+            ? BCrypt.Net.BCrypt.EnhancedVerify(password, hash)
+            : BCrypt.Net.BCrypt.Verify(password, hash);
     }
+
+    /// <summary>
+    /// Such passwords are hashed with SHA-384 before BCrypt, so that every character matters.
+    /// </summary>
+    private static bool IsTooLongForBCrypt(string password) => Encoding.UTF8.GetByteCount(password) > MaxBCryptBytes;
     
     [Obsolete("Used for compatibility with old version passwords")]
     private static string CalculateOldHash(string password, long salt)

@@ -165,7 +165,7 @@ public class OrganizationsModuleTests : IAsyncLifetime
             (stored.Address.CityType, stored.Address.StreetType, stored.Address.BuildingNumber, stored.Address.InternalNumber));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-017")]
+    [Fact, Trait("Bug", "BUG-017")]
     public async Task New_organization_can_have_every_street_type()
     {
         foreach (var type in Enum.GetValues<StreetType>())
@@ -238,7 +238,7 @@ public class OrganizationsModuleTests : IAsyncLifetime
         await AssertInvalidAsync(await SendAsync(HttpMethod.Post, Departments, new { name = "Department 1", organizationId = 1 }), "Name");
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-018")]
+    [Fact, Trait("Bug", "BUG-018")]
     public async Task Sub_department_is_updated_only_through_its_department()
     {
         var response = await SendAsync(HttpMethod.Put, "/1/departments/2/sub-departments/1", new { id = 1, name = "Sub-department 2", departmentId = 2 });

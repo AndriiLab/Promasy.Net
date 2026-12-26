@@ -119,7 +119,7 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
         {
             query = query.Where(u => EF.Functions.ToTsVector("simple", u.Description)
                                          .Matches(EF.Functions.PlainToTsQuery("simple", request.Search))  ||
-                                     EF.Functions.ILike(u.CatNum, $"%{request.Search}%"));
+                                     EF.Functions.ILike(u.CatNum, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter));
         }
 
         var spentAmount = await query.SumAsync(o => o.Total);
@@ -163,7 +163,7 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
 
         if (!string.IsNullOrEmpty(request.CatNum))
         {
-            query = query.Where(u => EF.Functions.ILike(u.CatNum, $"%{request.CatNum}%"));
+            query = query.Where(u => EF.Functions.ILike(u.CatNum, LikePattern.Contains(request.CatNum), LikePattern.EscapeCharacter));
         }
         
         var response = await query

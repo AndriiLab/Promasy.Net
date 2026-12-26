@@ -35,6 +35,6 @@ internal class ExportToPdfRequestValidator : AbstractPermissionsValidator<Export
 
         RuleForEach(r => r.SignEmployees)
             .MustAsync((kv, ct) => employeeRules.IsExistsWithRoleAsync(kv.Value, kv.Key, ct))
-            .WithMessage((_, kv) => string.Format(localizer["Employee {0} not exist or not have Role {1}"], kv.Value, roleLocalizer[kv.Key.ToString()]));
+            .WithMessage((_, kv) => string.Format(localizer["Employee {0} not exist or not have role {1}"], kv.Value, roleLocalizer[kv.Key.ToString()]));
     }
 }

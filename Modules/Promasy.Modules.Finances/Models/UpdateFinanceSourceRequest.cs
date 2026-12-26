@@ -22,6 +22,10 @@ internal class UpdateFinanceSourceRequestValidator : AbstractPermissionsValidato
 {
     public UpdateFinanceSourceRequestValidator(IFinanceSourceRules rules, IUserContext userContext, IStringLocalizer<SharedResource> localizer) : base(rules, userContext, localizer)
     {
+        RuleFor(r => r.Id)
+            .MustAsync(rules.IsExistsAsync)
+            .WithMessage(localizer["Finance source not exists"]);
+
         RuleFor(r => r.Number)
             .NotEmpty()
             .MaximumLength(PersistenceConstant.FieldMini);
@@ -29,6 +33,9 @@ internal class UpdateFinanceSourceRequestValidator : AbstractPermissionsValidato
         RuleFor(r => r.Name)
             .NotEmpty()
             .MaximumLength(PersistenceConstant.FieldMedium);
+        
+        RuleFor(r => r.FundType)
+            .IsInEnum();
         
         RuleFor(r => r.Kpkvk)
             .NotEmpty()

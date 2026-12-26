@@ -19,9 +19,13 @@ internal class PasswordChangeRequestValidator : AbstractPermissionsValidator<Pas
     public PasswordChangeRequestValidator(IEmployeeRules rules, IUserContext userContext, IStringLocalizer<SharedResource> localizer)
         : base(rules, userContext, localizer)
     {
+        RuleFor(r => r.Id)
+            .MustAsync(rules.IsExistsAsync)
+            .WithMessage(localizer["Item not exist"]);
+
         RuleFor(m => m.Password)
             .NotEmpty()
             .MinimumLength(8)
-            .MaximumLength(PersistenceConstant.FieldMedium);
+            .MaximumLength(PersistenceConstant.FieldMini);
     }
 }

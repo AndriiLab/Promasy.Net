@@ -7,6 +7,10 @@ namespace Promasy.Modules.Organizations.Interfaces;
 internal interface ISubDepartmentRules : IRules<SubDepartment>
 {
     /// <summary>
+    /// Returns true when the sub-department exists and belongs to the department.
+    /// </summary>
+    Task<bool> IsExistsAsync(int id, int departmentId, CancellationToken ct);
+    /// <summary>
     /// Returns true when no sub-department of the department has the name in any case.
     /// </summary>
     Task<bool> IsNameUniqueAsync(string name, int departmentId, CancellationToken ct);

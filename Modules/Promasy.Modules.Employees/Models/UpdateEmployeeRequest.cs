@@ -31,6 +31,10 @@ internal class UpdateEmployeeRequestValidator : AbstractPermissionsValidator<Upd
     public UpdateEmployeeRequestValidator(IEmployeeRules employeeRules, IRules<SubDepartment> subDepartmentRules,
          IUserContext userContext, IStringLocalizer<SharedResource> localizer) : base(employeeRules, userContext, localizer)
     {
+        RuleFor(r => r.Id)
+            .MustAsync(employeeRules.IsExistsAsync)
+            .WithMessage(localizer["Item not exist"]);
+
         RuleFor(r => r.FirstName)
             .NotEmpty()
             .MaximumLength(PersistenceConstant.FieldMini);

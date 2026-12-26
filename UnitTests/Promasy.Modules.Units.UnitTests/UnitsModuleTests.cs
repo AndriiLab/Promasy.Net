@@ -127,12 +127,27 @@ public class UnitsModuleTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created, (await SendAsync(HttpMethod.Post, body: new { name = longest })).StatusCode);
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-015")]
+    [Fact, Trait("Bug", "BUG-015")]
     public async Task Wildcards_in_the_name_are_plain_text()
     {
         Add("Box");
 
         Assert.Equal(HttpStatusCode.Created, (await SendAsync(HttpMethod.Post, body: new { name = "B_x" })).StatusCode);
+    }
+
+    [Theory, Trait("Bug", "BUG-015")]
+    [InlineData("%25", "50%")]
+    [InlineData("_", "a_b")]
+    [InlineData("%5C", "c\\d")]
+    public async Task Wildcards_in_the_search_are_plain_text(string search, string expected)
+    {
+        Add("50%");
+        Add("a_b");
+        Add("c\\d");
+
+        var list = await (await SendAsync(HttpMethod.Get, $"?search={search}")).Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(TestContext.Current.CancellationToken);
+
+        Assert.Equal([expected], list.GetProperty("collection").EnumerateArray().Select(u => u.GetProperty("name").GetString()!));
     }
 
     [Fact]

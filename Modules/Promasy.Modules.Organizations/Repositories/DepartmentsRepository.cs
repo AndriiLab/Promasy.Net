@@ -26,12 +26,12 @@ internal class DepartmentsRepository : IDepartmentRules, IDepartmentsRepository
 
     public async Task<bool> IsNameUniqueAsync(string name, CancellationToken ct)
     {
-        return await _database.Departments.AnyAsync(d => EF.Functions.ILike(d.Name, name), ct) == false;
+        return await _database.Departments.AnyAsync(d => EF.Functions.ILike(d.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public async Task<bool> IsNameUniqueAsync(string name, int id, CancellationToken ct)
     {
-        return await _database.Departments.Where(u => u.Id != id).AnyAsync(d => EF.Functions.ILike(d.Name, name), ct) == false;
+        return await _database.Departments.Where(u => u.Id != id).AnyAsync(d => EF.Functions.ILike(d.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public Task<bool> IsUsedAsync(int id, CancellationToken ct)
@@ -45,7 +45,7 @@ internal class DepartmentsRepository : IDepartmentRules, IDepartmentsRepository
             .AsNoTracking();
         if (!string.IsNullOrEmpty(request.Search))
         {
-            query = query.Where(d => EF.Functions.ILike(d.Name, $"%{request.Search}%"));
+            query = query.Where(d => EF.Functions.ILike(d.Name, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter));
         }
 
         return query

@@ -27,5 +27,6 @@ internal class GetFinanceSubDepartmentsPagedRequestValiadtor : AbstractPermissio
     public GetFinanceSubDepartmentsPagedRequestValiadtor(IRules<SubDepartment> rules, IUserContext userContext, IStringLocalizer<SharedResource> localizer)
         : base(rules, userContext, localizer)
     {
+        Include(new PagedRequestValidator());
     }
 }

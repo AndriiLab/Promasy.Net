@@ -93,7 +93,7 @@ public class FinanceSubDepartmentsTests : FinancesTestBase
         Assert.Equal(HttpStatusCode.UnprocessableEntity, await GetStatusAsync(HttpMethod.Put, url + "/1", new UpdateFinanceSubDepartmentRequest(id, source, 3, 4, 5, 6)));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-030")]
+    [Fact, Trait("Bug", "BUG-030")]
     public async Task New_budget_belongs_to_the_source_of_the_route()
     {
         var source = Db.Data.AddFinanceSource().Id;

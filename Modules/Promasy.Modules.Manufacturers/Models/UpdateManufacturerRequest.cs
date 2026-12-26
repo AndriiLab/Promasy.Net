@@ -24,7 +24,7 @@ internal class UpdateManufacturerRequestValidator : AbstractPermissionsValidator
 
         RuleFor(r => r.Id)
             .MustAsync(rules.IsExistsAsync)
-            .WithMessage(localizer["Manufacturer not exist"]);
+            .WithMessage(localizer["Manufacturer not exists"]);
         
         RuleFor(r => r)
             .MustAsync((r, t) => rules.IsNameUniqueAsync(r.Name, r.Id, t))

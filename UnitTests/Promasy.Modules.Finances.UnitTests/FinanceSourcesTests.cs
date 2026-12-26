@@ -133,7 +133,7 @@ public class FinanceSourcesTests : FinancesTestBase
             ToUpdate(source, NewSource with { TotalEquipment = newTotal, TotalMaterials = newTotal, TotalServices = newTotal })));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-021")]
+    [Fact, Trait("Bug", "BUG-021")]
     public async Task Missing_source_cannot_be_updated()
     {
         Assert.NotEqual(HttpStatusCode.Accepted, await GetStatusAsync(HttpMethod.Put, "/finances/99", ToUpdate(99, NewSource)));

@@ -55,8 +55,8 @@ internal class EmployeesRepository : IEmployeesRepository
             return null;
         }
 
-        return new[]
-        {
+        return
+        [
             new Claim(ClaimTypes.Name, employee.Id.ToString()),
             new Claim(ClaimTypes.GivenName, employee.FirstName),
             new Claim(PromasyClaims.MiddleName, employee.MiddleName ?? string.Empty),
@@ -68,8 +68,9 @@ internal class EmployeesRepository : IEmployeesRepository
             new Claim(PromasyClaims.DepartmentId, employee.DepartmentId.ToString()),
             new Claim(PromasyClaims.SubDepartment, employee.SubDepartment),
             new Claim(PromasyClaims.SubDepartmentId, employee.SubDepartmentId.ToString()),
-            new Claim(ClaimTypes.Role, string.Join(',', employee.Roles)),
-        };
+            // one claim per role, IsInRole compares the whole value
+            .. employee.Roles.Select(r => new Claim(ClaimTypes.Role, r.ToString())),
+        ];
     }
     
     public async Task SetEmployeePasswordAsync(int id, string hash)

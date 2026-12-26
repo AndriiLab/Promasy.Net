@@ -13,7 +13,7 @@ internal static class TokenHelper
     public static string GenerateJwtToken(IEnumerable<Claim> claims, string secret, int validityMinutes)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.ASCII.GetBytes(secret);
+        var key = Encoding.UTF8.GetBytes(secret);
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),
@@ -30,7 +30,7 @@ internal static class TokenHelper
     public static string GenerateRefreshToken(int employeeId, string secret, int validityMinutes)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.ASCII.GetBytes(secret);
+        var key = Encoding.UTF8.GetBytes(secret);
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(new[]
@@ -57,7 +57,7 @@ internal static class TokenHelper
         }
 
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.ASCII.GetBytes(secret);
+        var key = Encoding.UTF8.GetBytes(secret);
         try
         {
             tokenHandler.ValidateToken(token, new TokenValidationParameters

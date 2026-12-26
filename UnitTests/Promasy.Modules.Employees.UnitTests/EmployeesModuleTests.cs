@@ -254,7 +254,7 @@ public class EmployeesModuleTests : IAsyncLifetime
         Assert.False(await Open().CanHaveRolesAsync([RoleName.Administrator], id, TestContext.Current.CancellationToken));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-021")]
+    [Fact, Trait("Bug", "BUG-021")]
     public async Task Missing_employee_cannot_be_updated()
     {
         Assert.False((await SendAsync(HttpMethod.Put, "/99", Changed with { Id = 99 })).IsSuccessStatusCode);
@@ -291,7 +291,7 @@ public class EmployeesModuleTests : IAsyncLifetime
             new PasswordChangeRequest(password, id), role, userId)).StatusCode);
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-022")]
+    [Fact, Trait("Bug", "BUG-022")]
     public async Task Password_has_the_same_limit_on_create_and_change()
     {
         var password = Text(200);

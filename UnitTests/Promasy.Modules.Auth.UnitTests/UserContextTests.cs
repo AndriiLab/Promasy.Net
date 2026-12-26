@@ -65,7 +65,7 @@ public class UserContextTests
         Assert.Equal(time, user.AsUserTime(time));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-006")]
+    [Fact, Trait("Bug", "BUG-006")]
     public void Missing_department_claims_are_handled_as_the_organization()
     {
         var user = Create(new Claim(ClaimTypes.Name, "5"));

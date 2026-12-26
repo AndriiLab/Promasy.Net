@@ -86,7 +86,7 @@ public sealed class FilesTests : IDisposable
         Assert.Equal(expected, Validate(fileName));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-011")]
+    [Fact, Trait("Bug", "BUG-011")]
     public void Xlsx_files_can_be_requested()
     {
         Assert.True(Validate("a.xlsx"));

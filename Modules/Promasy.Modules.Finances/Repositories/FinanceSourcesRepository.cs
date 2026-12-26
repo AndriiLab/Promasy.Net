@@ -32,14 +32,14 @@ internal class FinanceSourcesRepository : IFinanceSourceRules, IFinanceSourcesRe
     {
         return await _database.FinanceSources
             .Where(s => s.Start.Year == year)
-            .AnyAsync(s => EF.Functions.ILike(s.Number, number), ct) == false;
+            .AnyAsync(s => EF.Functions.ILike(s.Number, LikePattern.Exact(number), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public async Task<bool> IsNumberUniqueAsync(string number, int year, int id, CancellationToken ct)
     {
         return await _database.FinanceSources
             .Where(s => s.Start.Year == year && s.Id != id)
-            .AnyAsync(s => EF.Functions.ILike(s.Number, number), ct) == false;
+            .AnyAsync(s => EF.Functions.ILike(s.Number, LikePattern.Exact(number), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public async Task<bool> CoversAssignedAmountAsync(int id, OrderType type, decimal total, CancellationToken ct)
@@ -75,8 +75,8 @@ internal class FinanceSourcesRepository : IFinanceSourceRules, IFinanceSourcesRe
             .Where(f => f.Start.Year == request.Year);
         if (!string.IsNullOrEmpty(request.Search))
         {
-            query = query.Where(u => EF.Functions.ILike(u.Name, $"%{request.Search}%") ||
-                                     EF.Functions.ILike(u.Number, $"%{request.Search}%"));
+            query = query.Where(u => EF.Functions.ILike(u.Name, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter) ||
+                                     EF.Functions.ILike(u.Number, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter));
         }
 
         return query
@@ -96,8 +96,8 @@ internal class FinanceSourcesRepository : IFinanceSourceRules, IFinanceSourcesRe
             .Where(f => f.Start.Year == request.Year);
         if (!string.IsNullOrEmpty(request.Search))
         {
-            query = query.Where(u => EF.Functions.ILike(u.Name, $"%{request.Search}%") ||
-                                     EF.Functions.ILike(u.Number, $"%{request.Search}%"));
+            query = query.Where(u => EF.Functions.ILike(u.Name, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter) ||
+                                     EF.Functions.ILike(u.Number, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter));
         }
 
         return query

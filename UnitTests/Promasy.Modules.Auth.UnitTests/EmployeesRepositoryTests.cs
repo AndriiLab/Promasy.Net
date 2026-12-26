@@ -50,7 +50,7 @@ public class EmployeesRepositoryTests : IDisposable
         }, claims);
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-008")]
+    [Fact, Trait("Bug", "BUG-008")]
     public async Task Every_role_of_the_employee_is_in_the_claims()
     {
         var id = _db.Data.AddEmployee(roles: [RoleName.Director, RoleName.User]).Id;

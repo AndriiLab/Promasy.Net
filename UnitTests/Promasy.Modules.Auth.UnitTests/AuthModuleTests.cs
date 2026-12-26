@@ -127,7 +127,7 @@ public class AuthModuleTests : IAsyncLifetime
         Assert.Empty((await response.Content.ReadFromJsonAsync<PermissionsResponse>(Ct))!.Permissions);
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-009")]
+    [Fact, Trait("Bug", "BUG-009")]
     public async Task Permissions_need_a_user()
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Get, "/api/auth/permissions")).StatusCode);
@@ -137,7 +137,7 @@ public class AuthModuleTests : IAsyncLifetime
     public Task Token_is_accepted_by_the_registered_authentication() =>
         AssertTokenIsAcceptedAsync("secret-secret-secret-secret-secret-secret");
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-010")]
+    [Fact, Trait("Bug", "BUG-010")]
     public Task Token_is_accepted_when_the_secret_has_other_than_ascii_letters() =>
         AssertTokenIsAcceptedAsync("секрет-секрет-секрет-секрет-секрет-секрет");
 

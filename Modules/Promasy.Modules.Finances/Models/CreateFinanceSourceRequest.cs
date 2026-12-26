@@ -29,6 +29,9 @@ internal class CreateFinanceSourceRequestValidator : AbstractPermissionsValidato
             .NotEmpty()
             .MaximumLength(PersistenceConstant.FieldMedium);
         
+        RuleFor(r => r.FundType)
+            .IsInEnum();
+        
         RuleFor(r => r.Kpkvk)
             .NotEmpty()
             .MaximumLength(10);

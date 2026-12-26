@@ -60,7 +60,7 @@ public class FinanceValidationTests : FinancesTestBase
         Assert.Equal(HttpStatusCode.Created, await GetStatusAsync(HttpMethod.Post, "/finances", NewSource with { Name = "A-1" }));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-031")]
+    [Fact, Trait("Bug", "BUG-031")]
     public async Task Fund_type_must_exist()
     {
         await AssertInvalidAsync(await SendAsync(HttpMethod.Post, "/finances", NewSource with { FundType = (FinanceFundType)99 }), "FundType");
@@ -76,7 +76,7 @@ public class FinanceValidationTests : FinancesTestBase
         Assert.Equal(HttpStatusCode.BadRequest, await GetStatusAsync(HttpMethod.Get, "/finances/1/sub-departments" + query));
     }
 
-    [Theory(Explicit = true), Trait("Bug", "BUG-029")]
+    [Theory, Trait("Bug", "BUG-029")]
     [InlineData("?page=0")]
     [InlineData("?offset=0")]
     public async Task Parameters_of_the_list_by_sub_department_are_validated(string query)

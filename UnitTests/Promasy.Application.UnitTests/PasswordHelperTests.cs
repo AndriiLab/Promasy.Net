@@ -49,12 +49,29 @@ public class PasswordHelperTests
         Assert.False(PasswordHelper.Validate("secret", hash, salt + 1));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-002")]
+    [Fact, Trait("Bug", "BUG-002")]
     public void Every_character_of_a_long_password_matters()
     {
         var hash = PasswordHelper.Hash(new string('a', 72) + "1");
 
         Assert.False(PasswordHelper.Validate(new string('a', 72) + "2", hash, null));
+    }
+
+    [Theory, Trait("Bug", "BUG-002")]
+    [InlineData('a', 72)]
+    [InlineData('a', 73)]
+    [InlineData('a', 100)]
+    [InlineData('ї', 36)]
+    [InlineData('ї', 37)]
+    [InlineData('ї', 100)]
+    public void Password_of_any_length_is_valid(char letter, int length)
+    {
+        var password = new string(letter, length);
+        var hash = PasswordHelper.Hash(password);
+
+        Assert.True(PasswordHelper.Validate(password, hash, null));
+        Assert.False(PasswordHelper.Validate(password[1..], hash, null));
+        Assert.False(PasswordHelper.Validate(password + letter, hash, null));
     }
 
     [Fact, Trait("Bug", "BUG-003")]

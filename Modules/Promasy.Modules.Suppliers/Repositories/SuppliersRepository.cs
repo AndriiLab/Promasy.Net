@@ -27,12 +27,12 @@ internal class SuppliersRepository : ISupplierRules, ISuppliersRepository
 
     public async Task<bool> IsNameUniqueAsync(string name, CancellationToken ct)
     {
-        return await _database.Suppliers.AnyAsync(u => EF.Functions.ILike(u.Name, name), ct) == false;
+        return await _database.Suppliers.AnyAsync(u => EF.Functions.ILike(u.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public async Task<bool> IsNameUniqueAsync(string name, int id, CancellationToken ct)
     {
-        return await _database.Suppliers.Where(u => u.Id != id).AnyAsync(u => EF.Functions.ILike(u.Name, name), ct) == false;
+        return await _database.Suppliers.Where(u => u.Id != id).AnyAsync(u => EF.Functions.ILike(u.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public Task<bool> IsUsedAsync(int id, CancellationToken ct)
@@ -46,9 +46,9 @@ internal class SuppliersRepository : ISupplierRules, ISuppliersRepository
             .AsNoTracking();
         if (!string.IsNullOrEmpty(request.Search))
         {
-            var pattern = $"%{request.Search}%";
-            query = query.Where(u => EF.Functions.ILike(u.Name, pattern) || 
-                                     EF.Functions.ILike(u.Comment, pattern) || 
+            var pattern = LikePattern.Contains(request.Search);
+            query = query.Where(u => EF.Functions.ILike(u.Name, pattern, LikePattern.EscapeCharacter) || 
+                                     EF.Functions.ILike(u.Comment, pattern, LikePattern.EscapeCharacter) || 
                                      u.Phone.Contains(request.Search));
         }
 
