@@ -17,6 +17,14 @@ namespace Promasy.Tests.Common.Database;
 /// </summary>
 public sealed class SqliteDatabase : IDisposable
 {
+    /// <summary>Seeding takes most of the time, so it is done once and every test gets its own copy.</summary>
+    private static readonly Lazy<SqliteDatabase> Template = new(() =>
+    {
+        var template = new SqliteDatabase(false);
+        template.Data.Seed();
+        return template;
+    });
+
     private readonly SqliteConnection _connection;
     private readonly ServiceProvider _provider;
     private readonly List<IServiceScope> _scopes = [];
@@ -45,18 +53,27 @@ public sealed class SqliteDatabase : IDisposable
         services.AddScoped<IDatabase, PromasyDatabase>();
         _provider = services.BuildServiceProvider();
 
-        using (var scope = _provider.CreateScope())
-        {
-            var context = scope.ServiceProvider.GetRequiredService<PromasyContext>();
-            context.Database.EnsureCreated();
-            context.Database.ExecuteSqlRaw(ViewsSql);
-        }
-
         Data = new TestData(this);
         if (seed)
         {
-            Data.Seed();
+            CopyFrom(Template.Value);
+            return;
         }
+
+        using var scope = _provider.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<PromasyContext>();
+        context.Database.EnsureCreated();
+        context.Database.ExecuteSqlRaw(ViewsSql);
+    }
+
+    private void CopyFrom(SqliteDatabase template)
+    {
+        lock (template)
+        {
+            template._connection.BackupDatabase(_connection);
+        }
+
+        Data.ContinueAfter(template.Data);
     }
 
     /// <summary>

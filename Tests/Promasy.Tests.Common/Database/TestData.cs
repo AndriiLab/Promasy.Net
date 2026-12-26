@@ -22,6 +22,9 @@ public class TestData(SqliteDatabase database)
 
     private int _counter;
 
+    /// <summary>Keeps the generated names unique in a copied database.</summary>
+    internal void ContinueAfter(TestData source) => _counter = source._counter;
+
     internal void Seed()
     {
         // without a signed-in user there is no organization filter and explicit creators are kept
