@@ -108,19 +108,25 @@ public class AuthModule : IModule
             .Produces(StatusCodes.Status401Unauthorized);
 
         app.MapPost($"{RoutePrefix}/revoke", async ([FromBody] RevokeTokenRequest? tr,
-                ITokenService jwtTokenService, HttpRequest request) =>
+                ITokenService jwtTokenService, HttpRequest request, HttpResponse response) =>
             {
-                var token = tr?.Token ?? RefreshTokenCookieHelper.GetFromCookie(request);
+                var cookieToken = RefreshTokenCookieHelper.GetFromCookie(request);
+                var token = tr?.Token ?? cookieToken;
                 if (string.IsNullOrEmpty(token))
                 {
                     return TypedResults.NoContent();
                 }
 
                 await jwtTokenService.RevokeTokenAsync(token);
+                if (token == cookieToken)
+                {
+                    RefreshTokenCookieHelper.DeleteCookie(response);
+                }
 
                 return TypedResults.NoContent();
             })
-            .RequireAuthorization()
+            // the refresh token is enough, the access token can be expired at logout
+            .AllowAnonymous()
             .WithApiDescription(Tag, "RevokeToken", "Revoke Token");
         
         app.MapGet($"{RoutePrefix}/permissions", (IPermissionsService permissionsService, IUserContext userContext) =>

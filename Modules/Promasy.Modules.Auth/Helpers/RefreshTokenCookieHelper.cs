@@ -16,6 +16,11 @@ internal static class RefreshTokenCookieHelper
         response.Cookies.Append(RefreshTokenCookieKey, token, cookieOptions);
     }
 
+    public static void DeleteCookie(HttpResponse response)
+    {
+        response.Cookies.Delete(RefreshTokenCookieKey, new CookieOptions { HttpOnly = true });
+    }
+
     public static string? GetFromCookie(HttpRequest request)
     {
         return request.Cookies.TryGetValue(RefreshTokenCookieKey, out var rt) ? rt : null;
