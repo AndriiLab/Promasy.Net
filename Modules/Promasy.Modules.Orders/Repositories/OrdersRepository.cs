@@ -106,6 +106,7 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
         if (request.FinanceSourceId.HasValue && (request.DepartmentId.HasValue || request.SubDepartmentId.HasValue))
         {
             leftAmount = await leftAmountQuery
+                .Where(fs => fs.FinanceSourceId == request.FinanceSourceId)
                 .SumAsync(fs =>
                     request.Type == OrderType.Material
                         ? fs.LeftMaterials

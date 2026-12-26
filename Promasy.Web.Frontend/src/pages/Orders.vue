@@ -122,7 +122,7 @@
                     </Column>
                     <template #footer>
                         <div class="flex justify-end">
-                            <span v-if="tableData.leftAmount"
+                            <span v-if="tableData.leftAmount != null"
                                   class="mr-7">{{ t("leftAmount") }}: {{
                                 currency(tableData.leftAmount).format()
                                 }}</span>
