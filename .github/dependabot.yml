@@ -12,3 +12,9 @@ updates:
     directory: "/Promasy.Web.Frontend"
     schedule:
       interval: "weekly"
+
+  # Maintain versions of the actions used in .github/workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

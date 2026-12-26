@@ -13,6 +13,10 @@
     <Project Path="Modules/Promasy.Modules.Suppliers/Promasy.Modules.Suppliers.csproj" />
     <Project Path="Modules/Promasy.Modules.Units/Promasy.Modules.Units.csproj" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/Promasy.Persistence.Tests/Promasy.Persistence.Tests.csproj" />
+    <Project Path="Tests/Promasy.Tests.Common/Promasy.Tests.Common.csproj" />
+  </Folder>
   <Project Path="Promasy.Application/Promasy.Application.csproj" />
   <Project Path="Promasy.Core/Promasy.Core.csproj" />
   <Project Path="Promasy.Domain/Promasy.Domain.csproj" />
