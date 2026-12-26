@@ -12,8 +12,8 @@ public static class ModuleExtensions
 
     /// <summary>
     /// Registers the module and, from its assembly, all validators and the implementations of <see cref="IService"/>,
-    /// </summary>
     /// <see cref="IRepository"/> and <see cref="IRules{T}"/>, also internal ones.
+    /// </summary>
     public static IServiceCollection RegisterModule<TModule>(this IServiceCollection services, IConfiguration configuration) where TModule : class, IModule
     {
         // register assembly validators

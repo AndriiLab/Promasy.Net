@@ -7,8 +7,8 @@ public interface IRequestWithPermissionValidation
 {
     /// <summary>
     /// Id which is given to the permission rules. Requests without an entity, such as most Create requests, throw
-    /// </summary>
     /// <see cref="NotSupportedException"/>, so they can only use conditions which need no entity.
+    /// </summary>
     int GetId();
 }
 

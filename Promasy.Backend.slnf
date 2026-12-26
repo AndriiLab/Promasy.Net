@@ -31,6 +31,7 @@
       "Tests\\Promasy.Modules.Units.Tests\\Promasy.Modules.Units.Tests.csproj",
       "Tests\\Promasy.Persistence.Tests\\Promasy.Persistence.Tests.csproj",
       "Tests\\Promasy.Tests.Common\\Promasy.Tests.Common.csproj",
+      "Tests\\Promasy.Web.Api.Tests\\Promasy.Web.Api.Tests.csproj",
       "Promasy.Application\\Promasy.Application.csproj",
       "Promasy.Core\\Promasy.Core.csproj",
       "Promasy.Domain\\Promasy.Domain.csproj",
