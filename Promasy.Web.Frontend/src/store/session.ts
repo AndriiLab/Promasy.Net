@@ -112,7 +112,15 @@ export const useSessionStore = defineStore("session", {
     },
     async logoutAsync() {
       LocalStore.remove(keys.token);
-      await AuthApi.revokeToken();
+      // a refresh which is still running would leave a new token active
+      await withRefreshLock(async () => {
+        try {
+          await AuthApi.revokeToken();
+        } finally {
+          // the refresh could have stored a new token in the meantime
+          LocalStore.remove(keys.token);
+        }
+      });
       this.user = undefined;
     },
     async loadPermissionsAsync() {

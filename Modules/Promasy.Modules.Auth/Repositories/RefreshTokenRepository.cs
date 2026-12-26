@@ -56,7 +56,7 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
     {
         await CleanupOldTokensAsync();
 
-        var oldRt = await _database.RefreshTokens.FirstOrDefaultAsync(rt => rt.Token == oldToken);
+        var oldRt = await _database.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(rt => rt.Token == oldToken);
         if (oldRt is null || oldRt.IsExpired())
         {
             return false;
@@ -70,38 +70,35 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
         if (oldRt.IsRevoked())
         {
             _logger.LogWarning("Found compromised Refresh Token {Id} for user {UserId}", oldRt.Id, oldRt.EmployeeId);
-            var lastToken = await GetLastReplacementAsync(oldRt);
-            var compromisedTokens = lastToken?.IsActive() == true ? new[] { oldRt, lastToken } : new[] { oldRt };
+            await RevokeChainAsync(oldRt, TokenRevokeReason.Compromised);
+            await _database.RefreshTokens
+                .Where(rt => rt.Id == oldRt.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(rt => rt.ReasonRevoked, TokenRevokeReason.Compromised));
 
-            foreach (var t in compromisedTokens)
-            {
-                t.Revoked = DateTime.UtcNow;
-                t.ReasonRevoked = TokenRevokeReason.Compromised;
-                t.RevokedByIp = _userContext.GetIpAddress();
-            }
-                
-            await _database.SaveChangesAsync();
-            
             return false;
         }
         
-        var rt = new RefreshToken
+        await using var trx = await _database.BeginTransactionAsync();
+        // a parallel request with the same token waits here and then finds it revoked
+        if (!await TryRevokeAsync(oldRt.Id, TokenRevokeReason.Replaced))
+        {
+            return false;
+        }
+
+        var newRt = new RefreshToken
         {
             Token = newToken,
             Expires = newExpires,
             CreatedByIp = _userContext.GetIpAddress() ?? string.Empty,
             EmployeeId = oldRt.EmployeeId
         };
-        await using var trx = await _database.BeginTransactionAsync();
-        _database.RefreshTokens.Add(rt);
+        _database.RefreshTokens.Add(newRt);
         // the id is generated on save
         await _database.SaveChangesAsync();
 
-        oldRt.ReplacedByTokenId = rt.Id;
-        oldRt.Revoked = DateTime.UtcNow;
-        oldRt.ReasonRevoked = TokenRevokeReason.Replaced;
-        oldRt.RevokedByIp = _userContext.GetIpAddress();
-        await _database.SaveChangesAsync();
+        await _database.RefreshTokens
+            .Where(rt => rt.Id == oldRt.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(rt => rt.ReplacedByTokenId, newRt.Id));
         await trx.CommitAsync();
 
         return true;
@@ -112,41 +109,76 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
         await CleanupOldTokensAsync();
 
         var rt = await _database.RefreshTokens
-            .Where(t => t.Token == token)
-            .FirstOrDefaultAsync();
-        if (rt is null || !rt.IsActive())
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Token == token);
+        if (rt is null)
         {
             return;
         }
-        
-        rt.Revoked = DateTime.UtcNow;
-        rt.ReasonRevoked = TokenRevokeReason.Revoked;
-        rt.RevokedByIp = _userContext.GetIpAddress();
-        await _database.SaveChangesAsync();
+
+        await RevokeChainAsync(rt, TokenRevokeReason.Revoked);
     }
 
     /// <summary>
-    /// Follows the chain of replaced tokens. Only its last token can be active, the others were revoked when replaced.
+    /// Revokes the active token of the chain which starts with the given token. Only the last token of a chain
+    /// can be active, the others were revoked when replaced.
     /// </summary>
-    private async Task<RefreshToken?> GetLastReplacementAsync(RefreshToken token)
+    private async Task RevokeChainAsync(RefreshToken token, TokenRevokeReason reason)
     {
-        if (token.ReplacedByTokenId is null)
+        var lastId = token.Id;
+        while (true)
         {
-            return null;
-        }
+            lastId = await GetLastReplacementIdAsync(lastId, token.EmployeeId);
+            if (await TryRevokeAsync(lastId, reason))
+            {
+                return;
+            }
 
+            // the token could have been replaced by a parallel request after the chain was read
+            var isReplaced = await _database.RefreshTokens
+                .AnyAsync(rt => rt.Id == lastId && rt.ReplacedByTokenId != null);
+            if (!isReplaced)
+            {
+                return;
+            }
+        }
+    }
+
+    private async Task<int> GetLastReplacementIdAsync(int id, int employeeId)
+    {
         var replacements = await _database.RefreshTokens
-            .Where(rt => rt.EmployeeId == token.EmployeeId && rt.ReplacedByTokenId != null)
+            .Where(rt => rt.EmployeeId == employeeId && rt.ReplacedByTokenId != null)
             .Select(rt => new { rt.Id, ReplacedByTokenId = rt.ReplacedByTokenId!.Value })
             .ToDictionaryAsync(rt => rt.Id, rt => rt.ReplacedByTokenId);
 
-        var lastId = token.ReplacedByTokenId.Value;
-        while (replacements.TryGetValue(lastId, out var nextId))
+        while (replacements.TryGetValue(id, out var nextId))
         {
-            lastId = nextId;
+            id = nextId;
         }
 
-        return await _database.RefreshTokens.FirstOrDefaultAsync(rt => rt.Id == lastId);
+        return id;
+    }
+
+    /// <summary>
+    /// Checks and revokes the token in one statement, so only one of the parallel requests succeeds.
+    /// </summary>
+    private async Task<bool> TryRevokeAsync(int id, TokenRevokeReason reason)
+    {
+        var now = DateTime.UtcNow;
+        var ipAddress = _userContext.GetIpAddress();
+        // nobody is signed in at logout with an expired access token
+        var userId = _userContext.IsAuthenticated() ? _userContext.GetId() : (int?)null;
+
+        var updated = await _database.RefreshTokens
+            .Where(rt => rt.Id == id && rt.Revoked == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(rt => rt.Revoked, now)
+                .SetProperty(rt => rt.ReasonRevoked, reason)
+                .SetProperty(rt => rt.RevokedByIp, ipAddress)
+                .SetProperty(rt => rt.ModifiedDate, now)
+                .SetProperty(rt => rt.ModifierId, rt => userId ?? rt.ModifierId));
+
+        return updated > 0;
     }
 
     // todo: rewrite to scheduled task
