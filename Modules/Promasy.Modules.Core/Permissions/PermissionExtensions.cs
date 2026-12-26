@@ -14,6 +14,14 @@ public static class PermissionExtensions
 {
     extension(RouteHandlerBuilder builder)
     {
+        /// <summary>
+        /// Allows the endpoint only for the roles and adds the permission to the permission matrix.
+        /// </summary>
+        /// <param name="app">application the endpoint is mapped to</param>
+        /// <param name="tag">tag of the module</param>
+        /// <param name="summary">description of the endpoint</param>
+        /// <param name="action">permitted action, unique within the tag for each role</param>
+        /// <param name="roleNames">permitted roles, all when empty</param>
         public RouteHandlerBuilder WithAuthorization(WebApplication app,
             string tag, string summary, PermissionAction action, params RoleName[] roleNames)
         {
@@ -31,6 +39,15 @@ public static class PermissionExtensions
             return builder;
         }
 
+        /// <summary>
+        /// Allows the endpoint for the roles under their conditions, validates the request and adds the permissions to the matrix.
+        /// The model must be the first argument of the endpoint and its validator an <see cref="Validation.AbstractPermissionsValidator{TModel}"/>.
+        /// </summary>
+        /// <param name="app">application the endpoint is mapped to</param>
+        /// <param name="tag">tag of the module</param>
+        /// <param name="summary">description of the endpoint</param>
+        /// <param name="action">permitted action, unique within the tag for each role</param>
+        /// <param name="roleConditions">condition of each permitted role; when empty, every role is allowed</param>
         public RouteHandlerBuilder WithAuthorizationAndValidation<TModel>(WebApplication app, 
             string tag, string summary, PermissionAction action, params (RoleName Role, PermissionCondition Condition)[] roleConditions)
             where TModel : IRequestWithPermissionValidation

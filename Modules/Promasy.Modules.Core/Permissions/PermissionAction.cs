@@ -1,5 +1,8 @@
 ﻿namespace Promasy.Modules.Core.Permissions;
 
+/// <summary>
+/// Actions which can be permitted. The frontend uses the same numbers.
+/// </summary>
 public enum PermissionAction
 {
     None = 0,

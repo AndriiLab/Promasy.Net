@@ -17,6 +17,7 @@
       "Tests\\Promasy.Application.Tests\\Promasy.Application.Tests.csproj",
       "Tests\\Promasy.Core.Tests\\Promasy.Core.Tests.csproj",
       "Tests\\Promasy.Domain.Tests\\Promasy.Domain.Tests.csproj",
+      "Tests\\Promasy.Modules.Core.Tests\\Promasy.Modules.Core.Tests.csproj",
       "Tests\\Promasy.Persistence.Tests\\Promasy.Persistence.Tests.csproj",
       "Tests\\Promasy.Tests.Common\\Promasy.Tests.Common.csproj",
       "Promasy.Application\\Promasy.Application.csproj",

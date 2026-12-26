@@ -9,6 +9,9 @@ using Promasy.Modules.Core.Settings;
 
 namespace Promasy.Modules.Core;
 
+/// <summary>
+/// Services shared by the other modules. It has no endpoints and must be registered first.
+/// </summary>
 public class CoreModule : IModule
 {
     public string Tag { get; } = "";

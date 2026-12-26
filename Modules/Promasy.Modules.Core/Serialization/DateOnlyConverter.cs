@@ -3,6 +3,9 @@ using System.Text.Json.Serialization;
 
 namespace Promasy.Modules.Core.Serialization;
 
+/// <summary>
+/// Writes dates as <c>yyyy-MM-dd</c>, or in the given format.
+/// </summary>
 public class DateOnlyConverter : JsonConverter<DateOnly>
 {
     private readonly string serializationFormat;

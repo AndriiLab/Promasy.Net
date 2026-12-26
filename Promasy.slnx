@@ -17,6 +17,7 @@
     <Project Path="Tests/Promasy.Application.Tests/Promasy.Application.Tests.csproj" />
     <Project Path="Tests/Promasy.Core.Tests/Promasy.Core.Tests.csproj" />
     <Project Path="Tests/Promasy.Domain.Tests/Promasy.Domain.Tests.csproj" />
+    <Project Path="Tests/Promasy.Modules.Core.Tests/Promasy.Modules.Core.Tests.csproj" />
     <Project Path="Tests/Promasy.Persistence.Tests/Promasy.Persistence.Tests.csproj" />
     <Project Path="Tests/Promasy.Tests.Common/Promasy.Tests.Common.csproj" />
   </Folder>

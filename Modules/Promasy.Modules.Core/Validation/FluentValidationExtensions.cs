@@ -8,6 +8,9 @@ using Promasy.Modules.Core.Permissions;
 
 namespace Promasy.Modules.Core.Validation;
 
+/// <summary>
+/// Validation of requests before the endpoint runs.
+/// </summary>
 public static class FluentValidationExtensions
 {
     /// <summary>
@@ -15,6 +18,11 @@ public static class FluentValidationExtensions
     /// </summary>
     private static readonly int[] ProblemStatusCodes = [StatusCodes.Status403Forbidden, StatusCodes.Status409Conflict];
 
+    /// <summary>
+    /// Validates the argument with the registered validator, errors are returned with the status 400.
+    /// </summary>
+    /// <param name="builder">endpoint</param>
+    /// <param name="argumentIndex">position of the model in the arguments of the endpoint</param>
     public static RouteHandlerBuilder WithValidator<TModel>(this RouteHandlerBuilder builder, int argumentIndex = 0)
         where TModel : class
     {
@@ -39,6 +47,13 @@ public static class FluentValidationExtensions
         return builder;
     }
     
+    /// <summary>
+    /// Checks the permission and validates the argument. A missing permission is returned as 403, a conflict as 409,
+    /// other errors as 400.
+    /// </summary>
+    /// <param name="builder">endpoint</param>
+    /// <param name="roleConditions">condition of each permitted role</param>
+    /// <param name="argumentIndex">position of the model in the arguments of the endpoint</param>
     public static RouteHandlerBuilder WithPermissionsValidator<TModel>(this RouteHandlerBuilder builder,
         IReadOnlyCollection<(RoleName Role, PermissionCondition Condition)> roleConditions, int argumentIndex = 0)
         where TModel : IRequestWithPermissionValidation
