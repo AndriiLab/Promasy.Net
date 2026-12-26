@@ -74,12 +74,12 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
                 .FromSqlInterpolated(@$"
                 WITH RECURSIVE ""Initial"" AS (
                 SELECT *
-                    FROM ""RefreshTokens""
-                WHERE ""ReplacedByTokenId"" = {oldRt.Id}
+                    FROM ""PromasyCore"".""RefreshTokens""
+                WHERE ""Id"" = {oldRt.ReplacedByTokenId}
                 UNION ALL
                 SELECT S.*
                     FROM ""Initial"" I
-                    JOIN ""RefreshTokens"" S ON S.""Id"" = I.""ReplacedByTokenId""
+                    JOIN ""PromasyCore"".""RefreshTokens"" S ON S.""Id"" = I.""ReplacedByTokenId""
                     )
                 SELECT *
                     FROM ""Initial""
@@ -105,12 +105,17 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
             CreatedByIp = _userContext.GetIpAddress() ?? string.Empty,
             EmployeeId = oldRt.EmployeeId
         };
+        await using var trx = await _database.BeginTransactionAsync();
         _database.RefreshTokens.Add(rt);
+        // the id is generated on save
+        await _database.SaveChangesAsync();
+
         oldRt.ReplacedByTokenId = rt.Id;
         oldRt.Revoked = DateTime.UtcNow;
         oldRt.ReasonRevoked = TokenRevokeReason.Replaced;
         oldRt.RevokedByIp = _userContext.GetIpAddress();
         await _database.SaveChangesAsync();
+        await trx.CommitAsync();
 
         return true;
     }
