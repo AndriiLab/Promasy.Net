@@ -156,4 +156,7 @@
   <data name="Sub-department has employees" xml:space="preserve">
     <value>Підрозділ має співробітників</value>
   </data>
+  <data name="Only administrator can change sub-department of the employee" xml:space="preserve">
+    <value>Лише адміністратор може змінити підрозділ співробітника</value>
+  </data>
 </root>

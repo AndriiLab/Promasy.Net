@@ -13,4 +13,5 @@ internal interface IEmployeeRules : IRules<Employee>
     Task<bool> IsUserNameUniqueAsync(string userName, CancellationToken ct);
     bool CanHaveRoles(RoleName[] roles);
     Task<bool> CanHaveRolesAsync(RoleName[] roles, int id, CancellationToken ct);
+    Task<bool> CanHaveSubDepartmentAsync(int subDepartmentId, int id, CancellationToken ct);
 }

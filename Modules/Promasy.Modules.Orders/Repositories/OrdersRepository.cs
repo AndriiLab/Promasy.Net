@@ -37,6 +37,11 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
         return _database.Cpvs.AnyAsync(c => c.Id == cpvId && (c.IsTerminal || c.Level > 3), ct);
     }
 
+    public Task<bool> IsFinanceSubDepartmentChangedAsync(int id, int financeSubDepartmentId, CancellationToken ct)
+    {
+        return _database.Orders.AnyAsync(o => o.Id == id && o.FinanceSubDepartmentId != financeSubDepartmentId, ct);
+    }
+
     public Task<bool> IsSufficientFundsAsync(int financeSubDepartmentId, decimal total, OrderType type, CancellationToken ct)
     {
         return _database.FinanceSubDepartmentsWithSpendView
@@ -51,19 +56,25 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
 
     public async Task<bool> IsSufficientFundsAsync(int financeSubDepartmentId, int id, decimal total, OrderType type, CancellationToken ct)
     {
-        var oldTotal = await _database.Orders.Where(o => o.Id == id).Select(o => o.Total).FirstOrDefaultAsync(ct);
+        // the old total is already reserved only when the order stays in the same budget and category
+        var oldTotal = await _database.Orders
+            .Where(o => o.Id == id && o.FinanceSubDepartmentId == financeSubDepartmentId && o.Type == type)
+            .Select(o => (decimal?)o.Total)
+            .FirstOrDefaultAsync(ct);
         if (total <= oldTotal)
         {
             return true;
         }
-        
+
+        var required = total - (oldTotal ?? 0);
+
         return await _database.FinanceSubDepartmentsWithSpendView
             .AnyAsync(s => s.Id == financeSubDepartmentId && 
                            (type == OrderType.Equipment
                                ? s.LeftEquipment
                                : type == OrderType.Material
                                    ? s.LeftMaterials
-                                   : s.LeftServices) >= (total - oldTotal),
+                                   : s.LeftServices) >= required,
                 ct);
     }
 
@@ -78,35 +89,29 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
             ? query.Where(o => o.FinanceSubDepartment.FinanceSourceId == request.FinanceSourceId)
             : query.Where(o => o.FinanceSubDepartment.FinanceSource.Start.Year == request.Year);
 
+        // both filters are applied together: only DepartmentId is covered by the permission check
+        var leftAmountQuery = _database.FinanceSubDepartmentsWithSpendView.AsNoTracking();
+        if (request.DepartmentId.HasValue)
+        {
+            query = query.Where(o => o.FinanceSubDepartment.SubDepartment.DepartmentId == request.DepartmentId);
+            leftAmountQuery = leftAmountQuery.Where(fs => fs.SubDepartment.DepartmentId == request.DepartmentId);
+        }
+
         if (request.SubDepartmentId.HasValue)
         {
             query = query.Where(o => o.FinanceSubDepartment.SubDepartmentId == request.SubDepartmentId);
-            if (request.FinanceSourceId.HasValue)
-            {
-                leftAmount = await _database.FinanceSubDepartmentsWithSpendView
-                    .Where(fs => fs.SubDepartmentId == request.SubDepartmentId)
-                    .SumAsync(fs =>
-                        request.Type == OrderType.Material
-                            ? fs.LeftMaterials
-                            : request.Type == OrderType.Equipment
-                                ? fs.LeftEquipment
-                                : fs.LeftServices);
-            }
-        } 
-        else if (request.DepartmentId.HasValue)
+            leftAmountQuery = leftAmountQuery.Where(fs => fs.SubDepartmentId == request.SubDepartmentId);
+        }
+
+        if (request.FinanceSourceId.HasValue && (request.DepartmentId.HasValue || request.SubDepartmentId.HasValue))
         {
-            query = query.Where(o => o.FinanceSubDepartment.SubDepartment.DepartmentId == request.DepartmentId);
-            if (request.FinanceSourceId.HasValue)
-            {
-                leftAmount = await _database.FinanceSubDepartmentsWithSpendView
-                    .Where(fs => fs.SubDepartment.DepartmentId == request.DepartmentId)
-                    .SumAsync(fs =>
-                        request.Type == OrderType.Material
-                            ? fs.LeftMaterials
-                            : request.Type == OrderType.Equipment
-                                ? fs.LeftEquipment
-                                : fs.LeftServices);
-            }
+            leftAmount = await leftAmountQuery
+                .SumAsync(fs =>
+                    request.Type == OrderType.Material
+                        ? fs.LeftMaterials
+                        : request.Type == OrderType.Equipment
+                            ? fs.LeftEquipment
+                            : fs.LeftServices);
         }
 
         if (!string.IsNullOrEmpty(request.Search))

@@ -33,30 +33,39 @@ public abstract class AbstractPermissionsValidator<TModel> : AbstractValidator<T
     {
         ArgumentNullException.ThrowIfNull(roleConditions);
 
-        foreach (var (role, condition) in roleConditions.OrderBy(rc => (int)rc.Role))
+        var condition = GetCondition(roleConditions, userContext);
+        switch (condition)
         {
-            if (!userContext.HasRoles((int)role))
-                continue;
-
-            switch (condition)
-            {
-                case PermissionCondition.Allowed:
-                    return Task.FromResult(true);
-                case PermissionCondition.SameOrganization:
-                    return VerifySameOrganizationAsync(model, rules, userContext, cancellationToken);
-                case PermissionCondition.SameDepartment:
-                    return VerifySameDepartmentAsync(model, rules, userContext, cancellationToken);
-                case PermissionCondition.SameSubDepartment:
-                    return VerifySameSubDepartmentAsync(model, rules, userContext, cancellationToken);
-                case PermissionCondition.SameUser:
-                    return VerifySameUserAsync(model, rules, userContext, cancellationToken);
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(condition), condition,
-                        localizer["Permission condition is not supported"]);
-            }
+            case PermissionCondition.Forbidden:
+                return Task.FromResult(false);
+            case PermissionCondition.Allowed:
+                return Task.FromResult(true);
+            case PermissionCondition.SameOrganization:
+                return VerifySameOrganizationAsync(model, rules, userContext, cancellationToken);
+            case PermissionCondition.SameDepartment:
+                return VerifySameDepartmentAsync(model, rules, userContext, cancellationToken);
+            case PermissionCondition.SameSubDepartment:
+                return VerifySameSubDepartmentAsync(model, rules, userContext, cancellationToken);
+            case PermissionCondition.SameUser:
+                return VerifySameUserAsync(model, rules, userContext, cancellationToken);
+            default:
+                throw new ArgumentOutOfRangeException(nameof(condition), condition,
+                    localizer["Permission condition is not supported"]);
         }
+    }
 
-        return Task.FromResult(false);
+    /// <summary>
+    /// Returns the condition of the most privileged role of the current user,
+    /// or <see cref="PermissionCondition.Forbidden"/> when none of the user's roles is listed.
+    /// </summary>
+    protected static PermissionCondition GetCondition(
+        IReadOnlyCollection<(RoleName Role, PermissionCondition Condition)> roleConditions, IUserContext userContext)
+    {
+        return roleConditions
+            .OrderBy(rc => (int)rc.Role)
+            .Where(rc => userContext.HasRoles((int)rc.Role))
+            .Select(rc => rc.Condition)
+            .FirstOrDefault(PermissionCondition.Forbidden);
     }
 
     public void SetRoleConditions(IReadOnlyCollection<(RoleName Role, PermissionCondition Condition)> rc) =>
@@ -67,7 +76,7 @@ public abstract class AbstractPermissionsValidator<TModel> : AbstractValidator<T
     {
         if (model is IRequestWithMultiplePermissionValidation m && rules is IPermissionRulesWithMultipleItems rm)
         {
-            rm.IsSameOrganizationAsync(m.GetIds(), userContext.GetOrganizationId(), cancellationToken);
+            return rm.IsSameOrganizationAsync(m.GetIds(), userContext.GetOrganizationId(), cancellationToken);
         }
         return rules.IsSameOrganizationAsync(model.GetId(), userContext.GetOrganizationId(), cancellationToken);
     }
@@ -77,7 +86,7 @@ public abstract class AbstractPermissionsValidator<TModel> : AbstractValidator<T
     {
         if (model is IRequestWithMultiplePermissionValidation m && rules is IPermissionRulesWithMultipleItems rm)
         {
-            rm.IsSameDepartmentAsync(m.GetIds(), userContext.GetDepartmentId(), cancellationToken);
+            return rm.IsSameDepartmentAsync(m.GetIds(), userContext.GetDepartmentId(), cancellationToken);
         }
         return rules.IsSameDepartmentAsync(model.GetId(), userContext.GetDepartmentId(), cancellationToken);
     }
@@ -87,7 +96,7 @@ public abstract class AbstractPermissionsValidator<TModel> : AbstractValidator<T
     {
         if (model is IRequestWithMultiplePermissionValidation m && rules is IPermissionRulesWithMultipleItems rm)
         {
-            rm.IsSameSubDepartmentAsync(m.GetIds(), userContext.GetSubDepartmentId(), cancellationToken);
+            return rm.IsSameSubDepartmentAsync(m.GetIds(), userContext.GetSubDepartmentId(), cancellationToken);
         }
         return rules.IsSameSubDepartmentAsync(model.GetId(), userContext.GetSubDepartmentId(), cancellationToken);
     }
@@ -97,7 +106,7 @@ public abstract class AbstractPermissionsValidator<TModel> : AbstractValidator<T
     {
         if (model is IRequestWithMultiplePermissionValidation m && rules is IPermissionRulesWithMultipleItems rm)
         {
-            rm.IsSameUserAsync(m.GetIds(), userContext.GetId(), cancellationToken);
+            return rm.IsSameUserAsync(m.GetIds(), userContext.GetId(), cancellationToken);
         }
         return rules.IsSameUserAsync(model.GetId(), userContext.GetId(), cancellationToken);
     }

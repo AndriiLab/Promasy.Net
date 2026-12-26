@@ -59,7 +59,9 @@ internal class UpdateEmployeeRequestValidator : AbstractPermissionsValidator<Upd
 
         RuleFor(r => r.SubDepartmentId)
             .MustAsync(subDepartmentRules.IsExistsAsync)
-            .WithMessage(localizer["Sub-department not exist"]);
+            .WithMessage(localizer["Sub-department not exist"])
+            .MustAsync((r, subDepartmentId, t) => employeeRules.CanHaveSubDepartmentAsync(subDepartmentId, r.Id, t))
+            .WithMessage(localizer["Only administrator can change sub-department of the employee"]);
         
         RuleFor(r => r.Roles)
             .Must(r => r.Length == 1)

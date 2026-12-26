@@ -2,10 +2,10 @@
 using Microsoft.Extensions.Localization;
 using Promasy.Application.Interfaces;
 using Promasy.Core.Resources;
+using Promasy.Domain.Organizations;
 using Promasy.Modules.Core.Permissions;
 using Promasy.Modules.Core.Requests;
 using Promasy.Modules.Core.Validation;
-using Promasy.Modules.Finances.Interfaces;
 
 namespace Promasy.Modules.Finances.Models;
 
@@ -19,12 +19,12 @@ public record GetFinanceSubDepartmentsPagedRequest(
     [FromQuery(Name = "desc")] bool IsDescending = false,
     int? Year = null) : PagedRequest(Page, Offset, Search, OrderBy, IsDescending, Year), IRequestWithPermissionValidation
 {
-    public int GetId() => DepartmentId;
+    public int GetId() => SubDepartmentId;
 }
 
 internal class GetFinanceSubDepartmentsPagedRequestValiadtor : AbstractPermissionsValidator<GetFinanceSubDepartmentsPagedRequest>
 {
-    public GetFinanceSubDepartmentsPagedRequestValiadtor(IFinanceSubDepartmentRules rules, IUserContext userContext, IStringLocalizer<SharedResource> localizer)
+    public GetFinanceSubDepartmentsPagedRequestValiadtor(IRules<SubDepartment> rules, IUserContext userContext, IStringLocalizer<SharedResource> localizer)
         : base(rules, userContext, localizer)
     {
     }

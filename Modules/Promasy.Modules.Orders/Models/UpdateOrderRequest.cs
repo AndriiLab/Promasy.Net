@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Promasy.Application.Interfaces;
 using Promasy.Core.Persistence;
@@ -64,7 +65,15 @@ internal class UpdateOrderRequestValidator : AbstractPermissionsValidator<Update
         RuleFor(r => r.FinanceSubDepartmentId)
             .MustAsync(financeSubDepartmentRules.IsExistsAsync)
             .WithMessage(localizer["Finance source not exists"]);
-        
+
+        // checked only on change, so orders created before moving to another sub-department stay editable
+        RuleFor(r => r.FinanceSubDepartmentId)
+            .MustAsync(async (r, financeSubDepartmentId, t) =>
+                !await rules.IsFinanceSubDepartmentChangedAsync(r.Id, financeSubDepartmentId, t)
+                || await CanUseFinanceSubDepartmentAsync(financeSubDepartmentId, financeSubDepartmentRules, userContext, t))
+            .WithMessage(localizer["Action not permitted"])
+            .WithErrorCode(StatusCodes.Status403Forbidden.ToString());
+
         When(r => !string.IsNullOrEmpty(r.CatNum), () =>
         {
             RuleFor(r => r.ManufacturerId)
@@ -107,5 +116,17 @@ internal class UpdateOrderRequestValidator : AbstractPermissionsValidator<Update
         RuleFor(r => r)
             .MustAsync((r, t) => rules.IsSufficientFundsAsync(r.FinanceSubDepartmentId, r.Id, r.Amount * r.OnePrice, r.Type, t))
             .WithMessage(localizer["Insufficient funds for the order"]);
+    }
+
+    private static Task<bool> CanUseFinanceSubDepartmentAsync(int id, IRules<FinanceSubDepartment> rules,
+        IUserContext userContext, CancellationToken ct)
+    {
+        return GetCondition(OrderRoleConditions.Create, userContext) switch
+        {
+            PermissionCondition.Allowed => Task.FromResult(true),
+            PermissionCondition.SameDepartment => rules.IsSameDepartmentAsync(id, userContext.GetDepartmentId(), ct),
+            PermissionCondition.SameSubDepartment => rules.IsSameSubDepartmentAsync(id, userContext.GetSubDepartmentId(), ct),
+            _ => Task.FromResult(false)
+        };
     }
 }

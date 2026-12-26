@@ -97,15 +97,7 @@ public class OrdersModule : IModule
 
                 return TypedResults.Json(order, statusCode: StatusCodes.Status201Created);
             })
-            .WithAuthorizationAndValidation<CreateOrderRequest>(app, Tag, "Create Order", PermissionAction.Create,
-                Enum.GetValues<RoleName>().Select(r =>
-                (r, r switch
-                    {
-                        RoleName.User => PermissionCondition.SameSubDepartment,
-                        RoleName.HeadOfDepartment => PermissionCondition.SameDepartment,
-                        RoleName.PersonallyLiableEmployee => PermissionCondition.SameDepartment,
-                        _ => PermissionCondition.Allowed
-                    })).ToArray());
+            .WithAuthorizationAndValidation<CreateOrderRequest>(app, Tag, "Create Order", PermissionAction.Create, OrderRoleConditions.Create);
 
         app.MapPut($"{RoutePrefix}/{{id:int}}",
                 async ([FromBody] UpdateOrderRequest request, [FromRoute] int id, [FromServices] IOrdersRepository repository,

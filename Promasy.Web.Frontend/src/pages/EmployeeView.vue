@@ -55,6 +55,7 @@
             <DepartmentSelector id="departmentId"
                                 :defaultOptions="departments"
                                 v-model="model.departmentId"
+                                :disabled="!sessionStore.isUserAdmin"
                                 :includeEmpty="false"></DepartmentSelector>
           </ErrorWrap>
           <ErrorWrap class="field col-12 md:col-4" :errors="v$.subDepartmentId.$errors"
@@ -63,6 +64,7 @@
             <SubDepartmentSelector id="subDepartmentId"
                                    :defaultOptions="subDepartments"
                                    v-model="model.subDepartmentId"
+                                   :disabled="!sessionStore.isUserAdmin"
                                    :includeEmpty="true"
                                    :empty-text="t('selectSubDepartment')"
                                    :department-id="model.departmentId"></SubDepartmentSelector>
@@ -129,7 +131,8 @@ import {getRolesAsSelectItems} from "@/constants/RoleEnum";
 const { t, d } = useI18n({ useScope: "local" });
 const route = useRoute();
 const Router = useRouter();
-const { user } = useSessionStore();
+const sessionStore = useSessionStore();
+const { user } = sessionStore;
 
 function canAccess(action: PermissionAction) {
   return permissionsService.canAccess(PermissionTag.Employee, action, isCreateMode.value ? {} : { userId: model.value.id });

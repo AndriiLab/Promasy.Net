@@ -80,6 +80,12 @@ internal class EmployeesRepository : IEmployeeRules, IEmployeesRepository
         return !existingRoles.Except(roles).Any() || roles.All(r => r == RoleName.User);
     }
 
+    public async Task<bool> CanHaveSubDepartmentAsync(int subDepartmentId, int id, CancellationToken ct)
+    {
+        return _userContext.HasRoles((int)RoleName.Administrator)
+               || await _database.Employees.AnyAsync(e => e.Id == id && e.SubDepartmentId == subDepartmentId, ct);
+    }
+
     public Task<PagedResponse<EmployeeShortDto>> GetPagedListAsync(EmployeesPagedRequest request)
     {
         var query = _database.Employees
