@@ -103,7 +103,7 @@ public class FinanceSourcesTests : FinancesTestBase
         }
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-026")]
+    [Fact, Trait("Bug", "BUG-026")]
     public async Task Total_is_not_lowered_below_the_assigned_amount()
     {
         var source = Db.Data.AddFinanceSource().Id;
@@ -113,6 +113,24 @@ public class FinanceSourcesTests : FinancesTestBase
             ToUpdate(source, NewSource with { TotalEquipment = 1000, TotalMaterials = 499, TotalServices = 1000 }));
 
         await AssertInvalidAsync(response, "TotalMaterials");
+    }
+
+    /// <summary>500 are assigned to sub-departments.</summary>
+    [Theory, Trait("Bug", "BUG-026")]
+    [InlineData(1000, 500, true)]
+    [InlineData(1000, 499.99, false)]
+    [InlineData(400, 400, true)]
+    [InlineData(400, 450, true)]
+    [InlineData(400, 399, false)]
+    public async Task Total_can_be_kept_or_raised_when_too_much_is_assigned(decimal total, decimal newTotal, bool expected)
+    {
+        var source = Db.Data.AddFinanceSource(total: total).Id;
+        Db.Data.AddFinanceSubDepartment(source);
+        var deleted = Db.Data.AddFinanceSubDepartment(source, 2).Id;
+        Db.Data.Use(c => c.FinanceSubDepartments.Remove(c.FinanceSubDepartments.Single(f => f.Id == deleted)));
+
+        Assert.Equal(expected ? HttpStatusCode.Accepted : HttpStatusCode.BadRequest, await GetStatusAsync(HttpMethod.Put, $"/finances/{source}",
+            ToUpdate(source, NewSource with { TotalEquipment = newTotal, TotalMaterials = newTotal, TotalServices = newTotal })));
     }
 
     [Fact(Explicit = true), Trait("Bug", "BUG-021")]

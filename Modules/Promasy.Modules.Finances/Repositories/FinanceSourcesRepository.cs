@@ -3,6 +3,7 @@ using Promasy.Application.Helpers;
 using Promasy.Application.Interfaces;
 using Promasy.Application.Persistence;
 using Promasy.Domain.Finances;
+using Promasy.Domain.Orders;
 using Promasy.Modules.Core.Pagination;
 using Promasy.Modules.Core.Responses;
 using Promasy.Modules.Finances.Dtos;
@@ -39,6 +40,25 @@ internal class FinanceSourcesRepository : IFinanceSourceRules, IFinanceSourcesRe
         return await _database.FinanceSources
             .Where(s => s.Start.Year == year && s.Id != id)
             .AnyAsync(s => EF.Functions.ILike(s.Number, number), ct) == false;
+    }
+
+    public async Task<bool> CoversAssignedAmountAsync(int id, OrderType type, decimal total, CancellationToken ct)
+    {
+        var source = _database.FinanceSources.Where(s => s.Id == id);
+        var isBelow = type switch
+        {
+            OrderType.Equipment => source.AnyAsync(s => total < s.TotalEquipment && total < s.FinanceDepartments
+                .Where(d => d.Deleted == false) // todo: bug in EF Core
+                .Sum(d => d.TotalEquipment), ct),
+            OrderType.Material => source.AnyAsync(s => total < s.TotalMaterials && total < s.FinanceDepartments
+                .Where(d => d.Deleted == false) // todo: bug in EF Core
+                .Sum(d => d.TotalMaterials), ct),
+            _ => source.AnyAsync(s => total < s.TotalServices && total < s.FinanceDepartments
+                .Where(d => d.Deleted == false) // todo: bug in EF Core
+                .Sum(d => d.TotalServices), ct)
+        };
+
+        return !await isBelow;
     }
 
     public Task<PagedResponse<FinanceSourceShortDto>> GetPagedListAsync(FinanceSourcesPagedRequest request)

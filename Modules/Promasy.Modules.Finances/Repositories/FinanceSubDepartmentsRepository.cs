@@ -1,8 +1,11 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
 using Promasy.Application.Helpers;
 using Promasy.Application.Interfaces;
 using Promasy.Application.Persistence;
+using Promasy.Application.Persistence.Views;
 using Promasy.Domain.Finances;
+using Promasy.Domain.Orders;
 using Promasy.Modules.Core.Pagination;
 using Promasy.Modules.Core.Requests;
 using Promasy.Modules.Core.Responses;
@@ -99,6 +102,19 @@ internal class FinanceSubDepartmentsRepository : IFinanceSubDepartmentRules, IFi
                 .Sum(d => d.TotalServices) - amount >= 0, ct);
     }
 
+    public async Task<bool> CoversSpentAmountAsync(int id, OrderType type, decimal total, CancellationToken ct)
+    {
+        var budget = _database.FinanceSubDepartmentsWithSpendView.Where(s => s.Id == id);
+        var isBelow = type switch
+        {
+            OrderType.Equipment => budget.AnyAsync(s => total < s.TotalEquipment && total < s.TotalEquipment - s.LeftEquipment, ct),
+            OrderType.Material => budget.AnyAsync(s => total < s.TotalMaterials && total < s.TotalMaterials - s.LeftMaterials, ct),
+            _ => budget.AnyAsync(s => total < s.TotalServices && total < s.TotalServices - s.LeftServices, ct)
+        };
+
+        return !await isBelow;
+    }
+
     public Task<PagedResponse<FinanceSubDepartmentDto>> GetPagedListAsync(int financeSourceId, PagedRequest request)
     {
         var query = _database.FinanceSubDepartmentsWithSpendView
@@ -113,7 +129,8 @@ internal class FinanceSubDepartmentsRepository : IFinanceSubDepartmentRules, IFi
                     f.LeftEquipment, f.LeftMaterials, f.LeftServices, 
                     f.ModifierId ?? f.CreatorId,
                     PromasyDbFunction.GetEmployeeShortName(f.ModifierId ?? f.CreatorId),
-                    f.ModifiedDate ?? f.CreatedDate));
+                    f.ModifiedDate ?? f.CreatedDate),
+                GetOrderExpression(request.OrderBy));
     }
 
     public Task<PagedResponse<FinanceSubDepartmentDto>> GetPagedListBySubDepartmentAsync(GetFinanceSubDepartmentsPagedRequest request)
@@ -130,8 +147,19 @@ internal class FinanceSubDepartmentsRepository : IFinanceSubDepartmentRules, IFi
                     f.LeftEquipment, f.LeftMaterials, f.LeftServices, 
                     f.ModifierId ?? f.CreatorId,
                     PromasyDbFunction.GetEmployeeShortName(f.ModifierId ?? f.CreatorId),
-                    f.ModifiedDate ?? f.CreatedDate));
+                    f.ModifiedDate ?? f.CreatedDate),
+                GetOrderExpression(request.OrderBy));
     }
+
+    /// <summary>
+    /// Returns the order of the columns which are not properties of the view, null for the others.
+    /// </summary>
+    private static Expression<Func<FinanceSubDepartmentsView, object>>? GetOrderExpression(string? orderBy) => orderBy switch
+    {
+        "Department" => f => f.SubDepartment.Department.Name,
+        "SubDepartment" => f => f.SubDepartment.Name,
+        _ => null
+    };
 
     public Task<FinanceSubDepartmentDto?> GetByFinanceSubDepartmentIdsAsync(int financeId, int subDepartmentId)
     {

@@ -126,6 +126,12 @@
   <data name="CPV not exists or it cannot be used" xml:space="preserve">
     <value>Вказанного CPV не існує або він не може бути використаний</value>
   </data>
+  <data name="Total cannot be less than the assigned amount" xml:space="preserve">
+    <value>Сума не може бути меншою за вже призначену підрозділам</value>
+  </data>
+  <data name="Total cannot be less than the spent amount" xml:space="preserve">
+    <value>Сума не може бути меншою за вже витрачену</value>
+  </data>
   <data name="Insufficient funds for the order" xml:space="preserve">
     <value>Недостатньо коштів для замовлення</value>
   </data>

@@ -13,7 +13,9 @@ public static class PaginationExtensions
     /// <param name="query">filtered query</param>
     /// <param name="request">page, its size and the order. <c>OrderBy</c> is the exact name of an entity property, <c>Id</c> by default.</param>
     /// <param name="mapper">converts an entity to the item of the response</param>
-    public static async Task<PagedResponse<TObject>> PaginateAsync<TEntity, TObject>(this IQueryable<TEntity> query, PagedRequest request, Expression<Func<TEntity, TObject>> mapper)
+    /// <param name="orderBy">used instead of <c>OrderBy</c> of the request, for a column which is not a property. Equal values are ordered by <c>Id</c>.</param>
+    public static async Task<PagedResponse<TObject>> PaginateAsync<TEntity, TObject>(this IQueryable<TEntity> query, PagedRequest request, Expression<Func<TEntity, TObject>> mapper,
+        Expression<Func<TEntity, object>>? orderBy = null)
     {
         var response = new PagedResponse<TObject>
         {
@@ -25,12 +27,15 @@ public static class PaginationExtensions
             return response;
         }
 
-        Expression<Func<TEntity, object>> orderExpression = 
-            p => EF.Property<object>(p, !string.IsNullOrEmpty(request.OrderBy) ? request.OrderBy : "Id");
+        var orderExpression = orderBy ??
+            (p => EF.Property<object>(p, !string.IsNullOrEmpty(request.OrderBy) ? request.OrderBy : "Id"));
         
-        query = request.IsDescending 
+        var orderedQuery = request.IsDescending 
             ? query.OrderByDescending(orderExpression) 
             : query.OrderBy(orderExpression);
+        query = orderBy is null
+            ? orderedQuery
+            : orderedQuery.ThenBy(p => EF.Property<object>(p, "Id"));
 
         response.Collection = await query
             .Skip((request.Page - 1) * request.Offset)

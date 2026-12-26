@@ -48,7 +48,7 @@ internal class CreateFinanceSourceRequestValidator : AbstractPermissionsValidato
             .WithMessage(localizer["Start date cannot be ahead End date"]);
         
         RuleFor(r => r)
-            .MustAsync((r, t) => rules.IsNumberUniqueAsync(r.Name, r.Start.Year, t))
+            .MustAsync((r, t) => rules.IsNumberUniqueAsync(r.Number, r.Start.Year, t))
             .WithName(nameof(CreateFinanceSourceRequest.Number))
             .WithMessage(localizer["Number already defined in this year"]);
     }

@@ -42,7 +42,7 @@ public class FinanceValidationTests : FinancesTestBase
         Assert.False(await OpenSources().IsNumberUniqueAsync("a-1", 2025, id + 1, ct));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-025")]
+    [Fact, Trait("Bug", "BUG-025")]
     public async Task Number_of_a_source_is_unique_in_the_year()
     {
         Db.Data.AddFinanceSource("A-1");
@@ -52,7 +52,7 @@ public class FinanceValidationTests : FinancesTestBase
         await AssertInvalidAsync(await SendAsync(HttpMethod.Put, $"/finances/{id}", ToUpdate(id, NewSource with { Number = "A-1" })), "Number");
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-025")]
+    [Fact, Trait("Bug", "BUG-025")]
     public async Task Name_of_a_source_can_be_the_number_of_another()
     {
         Db.Data.AddFinanceSource("A-1");

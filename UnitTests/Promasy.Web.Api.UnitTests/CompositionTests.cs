@@ -186,6 +186,8 @@ public class CompositionTests(ApplicationFixture fixture) : IClassFixture<Applic
     [InlineData("Name must be unique")]
     [InlineData("You cannot perform this action")]
     [InlineData("Insufficient funds for the order")]
+    [InlineData("Total cannot be less than the assigned amount")]
+    [InlineData("Total cannot be less than the spent amount")]
     [InlineData("Item not exist")]
     [InlineData("Unit not exists")]
     public void Messages_are_translated(string text) => AssertTranslated(typeof(SharedResource), text);

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Localization;
 using Promasy.Core.Persistence;
 using Promasy.Core.Resources;
 using Promasy.Domain.Finances;
+using Promasy.Domain.Orders;
 using Promasy.Modules.Finances.Interfaces;
 using Promasy.Application.Interfaces;
 using Promasy.Modules.Core.Permissions;
@@ -34,13 +35,19 @@ internal class UpdateFinanceSourceRequestValidator : AbstractPermissionsValidato
             .MaximumLength(10);
 
         RuleFor(r => r.TotalEquipment)
-            .GreaterThanOrEqualTo(0);
+            .GreaterThanOrEqualTo(0)
+            .MustAsync((r, total, t) => rules.CoversAssignedAmountAsync(r.Id, OrderType.Equipment, total, t))
+            .WithMessage(localizer["Total cannot be less than the assigned amount"]);
         
         RuleFor(r => r.TotalMaterials)
-            .GreaterThanOrEqualTo(0);
+            .GreaterThanOrEqualTo(0)
+            .MustAsync((r, total, t) => rules.CoversAssignedAmountAsync(r.Id, OrderType.Material, total, t))
+            .WithMessage(localizer["Total cannot be less than the assigned amount"]);
         
         RuleFor(r => r.TotalServices)
-            .GreaterThanOrEqualTo(0);
+            .GreaterThanOrEqualTo(0)
+            .MustAsync((r, total, t) => rules.CoversAssignedAmountAsync(r.Id, OrderType.Service, total, t))
+            .WithMessage(localizer["Total cannot be less than the assigned amount"]);
 
         RuleFor(r => r)
             .Must(r => r.Start <= r.End)
@@ -48,7 +55,7 @@ internal class UpdateFinanceSourceRequestValidator : AbstractPermissionsValidato
             .WithMessage(localizer["Start date cannot be ahead End date"]);
         
         RuleFor(r => r)
-            .MustAsync((r, t) => rules.IsNumberUniqueAsync(r.Name, r.Start.Year, r.Id, t))
+            .MustAsync((r, t) => rules.IsNumberUniqueAsync(r.Number, r.Start.Year, r.Id, t))
             .WithName(nameof(CreateFinanceSourceRequest.Number))
             .WithMessage(localizer["Number already defined in this year"]);
     }

@@ -1,5 +1,6 @@
 ﻿using Promasy.Application.Interfaces;
 using Promasy.Domain.Finances;
+using Promasy.Domain.Orders;
 using Promasy.Modules.Core.Modules;
 
 namespace Promasy.Modules.Finances.Interfaces;
@@ -41,4 +42,9 @@ internal interface IFinanceSubDepartmentRules : IRules<FinanceSubDepartment>
     /// Returns true when the source has at least this unassigned amount without the budget with the id.
     /// </summary>
     Task<bool> CanBeAssignedAsServicesAsync(decimal amount, int id,  int financeSourceId, CancellationToken ct);
+    /// <summary>
+    /// Returns true when the new total of the budget for the type of orders is not below its spent amount.
+    /// A total which has not been lowered is always allowed.
+    /// </summary>
+    Task<bool> CoversSpentAmountAsync(int id, OrderType type, decimal total, CancellationToken ct);
 }

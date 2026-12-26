@@ -118,7 +118,7 @@ public class OrderValidationTests : OrdersTestBase
         Assert.Equal([100m], Db.Data.Use(c => c.Orders.Select(o => o.OnePrice).ToList()));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-036")]
+    [Fact, Trait("Bug", "BUG-036")]
     public async Task Exceeded_budget_is_explained()
     {
         var id = AddOrder(Budget, 100);
@@ -131,7 +131,7 @@ public class OrderValidationTests : OrdersTestBase
         ? Open().CreateAsync(new CreateOrderDto("New", null, 401, 1, OrderType.Material, null, null, UnitId, CpvId, Budget, null, null, null))
         : Open().UpdateAsync(new UpdateOrderDto(id.Value, "New", null, 501, 1, OrderType.Material, null, null, UnitId, CpvId, Budget, null, null, null));
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-032")]
+    [Fact, Trait("Bug", "BUG-032")]
     public async Task Exceeded_budget_of_another_type_does_not_matter()
     {
         AddOrder(Budget, 501, OrderType.Equipment);
@@ -139,13 +139,36 @@ public class OrderValidationTests : OrdersTestBase
         Assert.Equal(HttpStatusCode.Created, await GetStatusAsync(HttpMethod.Post, "", NewOrder()));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-032")]
+    [Fact, Trait("Bug", "BUG-032")]
     public async Task Order_can_be_lowered_in_an_exceeded_budget()
     {
         AddOrder(Budget, 501);
         var id = AddOrder(Budget, 100);
 
         Assert.Equal(HttpStatusCode.Accepted, await GetStatusAsync(HttpMethod.Put, $"/{id}", ToUpdate(id, NewOrder())));
+    }
+
+    [Theory, Trait("Bug", "BUG-032")]
+    [InlineData(100, 0, true)]
+    [InlineData(100.01, 0, false)]
+    [InlineData(100, 1, false)]
+    public async Task Repository_allows_only_orders_which_have_not_grown_in_an_exceeded_budget(decimal price, int oldBudget, bool expected)
+    {
+        AddOrder(Budget, 501);
+        var id = AddOrder(Budgets[oldBudget], 100);
+
+        var update = () => Open().UpdateAsync(new UpdateOrderDto(id, "New", null, price, 1, OrderType.Material, null, null, UnitId, CpvId, Budget, null, null, null));
+
+        if (expected)
+        {
+            await update();
+        }
+        else
+        {
+            await Assert.ThrowsAsync<RepositoryException>(update);
+        }
+
+        Assert.Equal(expected ? "New" : "Paper", Db.Data.Find<Order>(id)!.Description);
     }
 
     [Theory]

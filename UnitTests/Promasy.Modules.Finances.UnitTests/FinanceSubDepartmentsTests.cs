@@ -34,7 +34,7 @@ public class FinanceSubDepartmentsTests : FinancesTestBase
         Assert.Single(await GetListAsync($"/finances/{source}/sub-departments?search=department%203"));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-028")]
+    [Fact, Trait("Bug", "BUG-028")]
     public async Task List_can_be_ordered_by_department()
     {
         var source = Db.Data.AddFinanceSource().Id;
@@ -45,7 +45,7 @@ public class FinanceSubDepartmentsTests : FinancesTestBase
             .Select(i => i.GetProperty("department").GetString()));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-028")]
+    [Fact, Trait("Bug", "BUG-028")]
     public async Task List_is_ordered_by_the_name_of_the_sub_department()
     {
         var source = Db.Data.AddFinanceSource().Id;
@@ -100,7 +100,7 @@ public class FinanceSubDepartmentsTests : FinancesTestBase
             new CreateFinanceSubDepartmentRequest(other, 2, 1, 2, 3)));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-026")]
+    [Fact, Trait("Bug", "BUG-026")]
     public async Task Budget_is_not_lowered_below_the_spent_amount()
     {
         var source = Db.Data.AddFinanceSource().Id;
@@ -109,6 +109,57 @@ public class FinanceSubDepartmentsTests : FinancesTestBase
 
         await AssertInvalidAsync(await SendAsync(HttpMethod.Put, $"/finances/{source}/sub-departments/1",
             new UpdateFinanceSubDepartmentRequest(id, source, 1, 500, 19, 500)), "TotalMaterials");
+    }
+
+    /// <summary>100 are spent on every type.</summary>
+    [Theory, Trait("Bug", "BUG-026")]
+    [InlineData(500, 100, true)]
+    [InlineData(500, 99.99, false)]
+    [InlineData(500, 0, false)]
+    [InlineData(50, 50, true)]
+    [InlineData(50, 60, true)]
+    [InlineData(50, 49, false)]
+    public async Task Budget_can_be_kept_or_raised_when_too_much_is_spent(decimal total, decimal newTotal, bool expected)
+    {
+        var source = Db.Data.AddFinanceSource().Id;
+        var id = Db.Data.AddFinanceSubDepartment(source, total: total).Id;
+        foreach (var type in Enum.GetValues<OrderType>())
+        {
+            Db.Data.AddOrder(id, o => (o.Type, o.OnePrice, o.Amount) = (type, 100, 1));
+        }
+
+        foreach (var request in new UpdateFinanceSubDepartmentRequest[]
+                 {
+                     new(id, source, 1, newTotal, 500, 500), new(id, source, 1, 500, newTotal, 500), new(id, source, 1, 500, 500, newTotal)
+                 })
+        {
+            Db.Data.Use(c =>
+            {
+                var budget = c.FinanceSubDepartments.Single(f => f.Id == id);
+                return budget.TotalEquipment = budget.TotalMaterials = budget.TotalServices = total;
+            });
+            Assert.Equal(expected ? HttpStatusCode.Accepted : HttpStatusCode.BadRequest,
+                await GetStatusAsync(HttpMethod.Put, $"/finances/{source}/sub-departments/1", request));
+        }
+    }
+
+    [Fact, Trait("Bug", "BUG-028")]
+    public async Task Pages_ordered_by_department_contain_every_budget_once()
+    {
+        var source = Db.Data.AddFinanceSource().Id;
+        foreach (var subDepartment in new[] { 3, 2, 1 })
+        {
+            Db.Data.AddFinanceSubDepartment(source, subDepartment, 100);
+        }
+
+        var ids = new List<int>();
+        for (var page = 1; page <= 3; page++)
+        {
+            ids.AddRange((await GetListAsync($"/finances/{source}/sub-departments?order=Department&desc=true&offset=1&page={page}"))
+                .Select(i => i.GetProperty("subDepartmentId").GetInt32()));
+        }
+
+        Assert.Equal([3, 2, 1], ids);
     }
 
     [Fact]
