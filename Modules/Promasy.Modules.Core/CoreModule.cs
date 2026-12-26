@@ -21,6 +21,9 @@ public class CoreModule : IModule
         builder.AddSingleton<IPermissionsService>(s => s.GetRequiredService<IPermissionsServiceBuilder>().Build());
         var config = configuration.GetSection("CoreModule").Get<CoreModuleSettings>();
         QuestPDF.Settings.License = config.QuestPdfLicenseType;
+        // QuestPDF 2026.9 stopped using system fonts and fails on missing ones by default; reports use Arial
+        QuestPDF.Settings.UseSystemFonts = true;
+        QuestPDF.Settings.ThrowOnMissingFontFamilies = false;
 
         return builder;
     }
