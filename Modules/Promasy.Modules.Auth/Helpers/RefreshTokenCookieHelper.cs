@@ -11,6 +11,8 @@ internal static class RefreshTokenCookieHelper
         var cookieOptions = new CookieOptions
         {
             HttpOnly = true,
+            // the cookie alone is enough to refresh and revoke, so other sites must not be able to send it
+            SameSite = SameSiteMode.Strict,
             Expires = refreshExpiryTime
         };
         response.Cookies.Append(RefreshTokenCookieKey, token, cookieOptions);
@@ -18,7 +20,7 @@ internal static class RefreshTokenCookieHelper
 
     public static void DeleteCookie(HttpResponse response)
     {
-        response.Cookies.Delete(RefreshTokenCookieKey, new CookieOptions { HttpOnly = true });
+        response.Cookies.Delete(RefreshTokenCookieKey, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict });
     }
 
     public static string? GetFromCookie(HttpRequest request)
