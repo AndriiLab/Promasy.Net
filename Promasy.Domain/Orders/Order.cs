@@ -14,6 +14,9 @@ public class Order : OrganizationEntity
     public string? CatNum { get; set; }
     public decimal OnePrice { get; set; }
     public decimal Amount { get; set; }
+    /// <summary>
+    /// Price of the order, calculated by the database. It is 0 for deleted orders.
+    /// </summary>
     public decimal Total { get; set; }
     public OrderType Type { get; set; }
     public string? Kekv { get; set; }

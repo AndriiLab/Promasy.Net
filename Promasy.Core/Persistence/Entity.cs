@@ -2,6 +2,9 @@ using System;
 
 namespace Promasy.Core.Persistence;
 
+/// <summary>
+/// Base of the entities with audit fields and soft delete.
+/// </summary>
 public class Entity : IBaseEntity, ISoftDeletable
 {
     public int Id { get; set; }

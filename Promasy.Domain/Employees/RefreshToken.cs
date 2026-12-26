@@ -3,6 +3,9 @@ using Promasy.Core.Persistence;
 
 namespace Promasy.Domain.Employees;
 
+/// <summary>
+/// Refresh token of an employee. It can be used once: a refresh revokes it and links it to its replacement.
+/// </summary>
 public class RefreshToken : IBaseEntity
 {
     public int Id { get; set; }
@@ -27,6 +30,9 @@ public class RefreshToken : IBaseEntity
     public bool IsActive() => !IsRevoked() && !IsExpired();
 }
 
+/// <summary>
+/// Why a refresh token is not active anymore. Compromised means that a revoked token was used again.
+/// </summary>
 public enum TokenRevokeReason
 {
     Revoked = 1,

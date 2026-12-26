@@ -5,6 +5,9 @@ using System.Linq;
 
 namespace Promasy.Core.Exceptions;
 
+/// <summary>
+/// Argument checks shared by all projects.
+/// </summary>
 public static class Ensure
 {
     private static readonly HashSet<string> ReservedNames =
@@ -13,6 +16,11 @@ public static class Ensure
         "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
     ];
 
+    /// <summary>
+    /// Checks that the value is a plain file name which cannot point outside of its directory.
+    /// </summary>
+    /// <param name="fileName">file name without a path</param>
+    /// <exception cref="ArgumentException">The name is empty, has invalid characters, path separators or "..", or is a reserved Windows device name.</exception>
     public static void FileNameSafety(string? fileName)
     {
         if (string.IsNullOrWhiteSpace(fileName))

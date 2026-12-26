@@ -5,6 +5,9 @@ using RoleName = Promasy.Domain.Employees.RoleName;
 
 namespace Promasy.Domain.Orders;
 
+/// <summary>
+/// Orders exported together to one file, with the employees who sign it.
+/// </summary>
 public class OrderGroup : OrganizationEntity
 {
     public string FileKey { get; set; }

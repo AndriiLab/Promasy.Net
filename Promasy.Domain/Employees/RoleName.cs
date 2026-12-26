@@ -1,5 +1,8 @@
 ﻿namespace Promasy.Domain.Employees;
 
+/// <summary>
+/// Roles, from the most to the least privileged one. The numbers are stored in the database and in tokens.
+/// </summary>
 public enum RoleName
 {
     Administrator = 1,

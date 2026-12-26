@@ -16,6 +16,9 @@ public class SubDepartment : OrganizationEntity
     public virtual ICollection<FinanceSubDepartment> FinanceDepartments { get; set; }
 }
 
+/// <summary>
+/// Name of the sub-department which is created together with a department.
+/// </summary>
 public static class SubDepartmentName
 {
     public const string Default = "<відсутній>";
