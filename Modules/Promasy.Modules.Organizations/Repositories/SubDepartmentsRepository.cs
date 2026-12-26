@@ -24,18 +24,23 @@ internal class SubDepartmentsRepository : ISubDepartmentRules, ISubDepartmentsRe
         return _database.SubDepartments.AnyAsync(s => s.Id == id, ct);
     }
 
+    public Task<bool> IsExistsAsync(int id, int departmentId, CancellationToken ct)
+    {
+        return _database.SubDepartments.AnyAsync(s => s.Id == id && s.DepartmentId == departmentId, ct);
+    }
+
     public async Task<bool> IsNameUniqueAsync(string name, int departmentId, CancellationToken ct)
     {
         return await _database.SubDepartments
             .Where(s => s.DepartmentId == departmentId)
-            .AnyAsync(d => EF.Functions.ILike(d.Name, name), ct) == false;
+            .AnyAsync(d => EF.Functions.ILike(d.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public async Task<bool> IsNameUniqueAsync(string name, int id, int departmentId, CancellationToken ct)
     {
         return await _database.SubDepartments
             .Where(s => s.DepartmentId == departmentId && s.Id != id)
-            .AnyAsync(d => EF.Functions.ILike(d.Name, name), ct) == false;
+            .AnyAsync(d => EF.Functions.ILike(d.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public Task<bool> IsUsedAsync(int id, CancellationToken ct)
@@ -50,7 +55,7 @@ internal class SubDepartmentsRepository : ISubDepartmentRules, ISubDepartmentsRe
             .Where(d => d.DepartmentId == departmentId);
         if (!string.IsNullOrEmpty(request.Search))
         {
-            query = query.Where(u => EF.Functions.ILike(u.Name, $"%{request.Search}%"));
+            query = query.Where(u => EF.Functions.ILike(u.Name, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter));
         }
 
         return query

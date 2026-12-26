@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Promasy.Modules.Core.Requests;
 
+/// <summary>
+/// Page of a list. <c>Offset</c> is the size of the page, <c>OrderBy</c> the name of an entity property.
+/// </summary>
 public record PagedRequest(
     int Page = 1,
     int Offset = 10,

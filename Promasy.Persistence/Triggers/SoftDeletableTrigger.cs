@@ -5,6 +5,9 @@ using Promasy.Persistence.Context;
 
 namespace Promasy.Persistence.Triggers;
 
+/// <summary>
+/// Marks removed entities as deleted instead of deleting the rows.
+/// </summary>
 public class SoftDeletableTrigger : IBeforeSaveTrigger<ISoftDeletable>
 {
     private readonly PromasyContext _context;

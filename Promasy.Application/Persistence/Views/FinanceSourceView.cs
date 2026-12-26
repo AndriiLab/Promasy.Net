@@ -3,6 +3,9 @@ using Promasy.Domain.Finances;
 
 namespace Promasy.Application.Persistence.Views;
 
+/// <summary>
+/// Finance source with the money not assigned to sub-departments (Unassigned*) and not spent by orders (Left*).
+/// </summary>
 public class FinanceSourceView : OrganizationEntity
 {
     public string Number { get; set; }

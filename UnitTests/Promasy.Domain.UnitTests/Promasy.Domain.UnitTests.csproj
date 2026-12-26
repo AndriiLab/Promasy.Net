@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Promasy.Domain\Promasy.Domain.csproj" />
+        <ProjectReference Include="..\Promasy.Tests.Common\Promasy.Tests.Common.csproj" />
+    </ItemGroup>
+
+</Project>

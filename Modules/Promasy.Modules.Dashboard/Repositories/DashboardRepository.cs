@@ -43,8 +43,6 @@ internal class DashboardRepository : IDashboardRepository
 
     public async Task<DashboardCountsDto<decimal>> GetFundingLeftAsync(OrderType type, int year)
     {
-        var startDate = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var endDate = new DateTime(year + 1, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         Expression<Func<FinanceSubDepartmentsView, decimal>> typeSelector = type switch
         {
             OrderType.Material => v => v.LeftMaterials,
@@ -55,24 +53,20 @@ internal class DashboardRepository : IDashboardRepository
 
         var count = await _database.FinanceSubDepartmentsWithSpendView
             .AsNoTracking()
-            .Where(v => v.CreatedDate >= startDate && v.CreatedDate < endDate)
+            .Where(v => v.FinanceSource.Start.Year == year)
             .SumAsync(typeSelector);
 
         decimal countPeriod = 0;
         var now = DateTime.UtcNow;
-        if (count > 0 && year == now.Year)
+        if (year == now.Year)
         {
             var lastMonth = now.AddMonths(-1);
-
-            var finSubDepartmentIds = _database.FinanceSubDepartments
-                .Where(v => v.CreatedDate >= startDate && v.CreatedDate < endDate)
-                .Select(v => v.Id);
 
             countPeriod = await _database.Orders
                 .AsNoTracking()
                 .Where(o => o.Type == type)
                 .Where(o => o.CreatedDate >= lastMonth && o.CreatedDate < now)
-                .Where(o => finSubDepartmentIds.Contains(o.FinanceSubDepartmentId))
+                .Where(o => o.FinanceSubDepartment.FinanceSource.Start.Year == year)
                 .SumAsync(o => o.Total);
         }
 

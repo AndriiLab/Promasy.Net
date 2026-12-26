@@ -5,6 +5,9 @@ using Promasy.Domain.Organizations;
 
 namespace Promasy.Domain.Finances;
 
+/// <summary>
+/// Part of a finance source assigned to a sub-department. Orders are paid from it.
+/// </summary>
 public class FinanceSubDepartment : Entity
 {
     public decimal TotalEquipment { get; set; }

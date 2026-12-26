@@ -1,5 +1,4 @@
-﻿using System.Text;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Promasy.Application.Interfaces;
 using Promasy.Modules.Cpv.Dtos;
 using Promasy.Modules.Cpv.Interfaces;
@@ -65,19 +64,15 @@ internal class CpvsRepository : ICpvsRepository
             .FirstOrDefaultAsync();
     }
     
+    /// <summary>
+    /// Returns the significant digits of the code, without the check digit and the zeros at the end. A division has two
+    /// digits, so its zero is kept.
+    /// </summary>
     private static string TrimCode(string search)
     {
-        var sb = new StringBuilder(20);
-        foreach (var ci in search.Select((c, i) => new { Char = c, Index = i }))
-        {
-            if (ci.Index == 0 || char.IsDigit(ci.Char) && ci.Char > 48)
-            {
-                sb.Append(ci.Char);
-                continue;
-            }
-            break;
-        }
+        var digits = string.Concat(search.TakeWhile(char.IsAsciiDigit));
+        var code = digits.TrimEnd('0');
 
-        return sb.ToString();
+        return code.Length < 2 ? digits[..Math.Min(2, digits.Length)] : code;
     }
 }

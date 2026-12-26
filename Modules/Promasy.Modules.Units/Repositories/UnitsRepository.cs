@@ -27,12 +27,12 @@ internal class UnitsRepository : IUnitRules, IUnitsRepository
 
     public async Task<bool> IsNameUniqueAsync(string name, CancellationToken ct)
     {
-        return await _database.Units.AnyAsync(u => EF.Functions.ILike(u.Name, name), ct) == false;
+        return await _database.Units.AnyAsync(u => EF.Functions.ILike(u.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public async Task<bool> IsNameUniqueAsync(string name, int id, CancellationToken ct)
     {
-        return await _database.Units.Where(u => u.Id != id).AnyAsync(u => EF.Functions.ILike(u.Name, name), ct) ==
+        return await _database.Units.Where(u => u.Id != id).AnyAsync(u => EF.Functions.ILike(u.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) ==
                false;
     }
 
@@ -47,7 +47,7 @@ internal class UnitsRepository : IUnitRules, IUnitsRepository
             .AsNoTracking();
         if (!string.IsNullOrEmpty(request.Search))
         {
-            query = query.Where(u => EF.Functions.ILike(u.Name, $"%{request.Search}%"));
+            query = query.Where(u => EF.Functions.ILike(u.Name, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter));
         }
 
         return query

@@ -26,13 +26,13 @@ internal class OrganizationsRepository : IOrganizationRules, IOrganizationsRepos
 
     public async Task<bool> IsNameUniqueAsync(string name, CancellationToken ct)
     {
-        return await _database.Organizations.AnyAsync(o => EF.Functions.ILike(o.Name, name), ct) == false;
+        return await _database.Organizations.AnyAsync(o => EF.Functions.ILike(o.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public async Task<bool> IsNameUniqueAsync(string name, int id, CancellationToken ct)
     {
         return await _database.Organizations.Where(o => o.Id != id)
-            .AnyAsync(o => EF.Functions.ILike(o.Name, name), ct) == false;
+            .AnyAsync(o => EF.Functions.ILike(o.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public Task<bool> IsUsedAsync(int id, CancellationToken ct)
@@ -46,7 +46,7 @@ internal class OrganizationsRepository : IOrganizationRules, IOrganizationsRepos
             .AsNoTracking();
         if (!string.IsNullOrEmpty(request.Search))
         {
-            query = query.Where(u => EF.Functions.ILike(u.Name, $"%{request.Search}%"));
+            query = query.Where(u => EF.Functions.ILike(u.Name, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter));
         }
 
         return query

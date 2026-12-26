@@ -27,9 +27,9 @@ public class UserContext : IUserContext
     public string GetOrganization() => GetPrincipal().GetClaimOrDefault(PromasyClaims.Organization);
     public int GetOrganizationId() => Convert.ToInt32(GetPrincipal().GetClaimOrDefault(PromasyClaims.OrganizationId, "0"));
     public string GetDepartment() => GetPrincipal().GetClaimOrDefault(PromasyClaims.Department);
-    public int GetDepartmentId() => Convert.ToInt32(GetPrincipal().GetClaimOrDefault(PromasyClaims.DepartmentId));
+    public int GetDepartmentId() => Convert.ToInt32(GetPrincipal().GetClaimOrDefault(PromasyClaims.DepartmentId, "0"));
     public string GetSubDepartment() => GetPrincipal().GetClaimOrDefault(PromasyClaims.SubDepartment);
-    public int GetSubDepartmentId()  => Convert.ToInt32(GetPrincipal().GetClaimOrDefault(PromasyClaims.SubDepartmentId));
+    public int GetSubDepartmentId()  => Convert.ToInt32(GetPrincipal().GetClaimOrDefault(PromasyClaims.SubDepartmentId, "0"));
     public string? GetIpAddress() => _httpContext?.GetIpAddress();
     public string GetLocalizationCulture() =>
         _httpContext?.Features.Get<IRequestCultureFeature>()?.RequestCulture.Culture.Name ??
@@ -42,8 +42,9 @@ public class UserContext : IUserContext
             return utcTime;
         }
         
-        var tzi = TimeZoneInfo.FindSystemTimeZoneById(tzName.ToString());
-        return TimeZoneInfo.ConvertTime(utcTime, tzi);
+        return TimeZoneInfo.TryFindSystemTimeZoneById(tzName.ToString(), out var tzi)
+            ? TimeZoneInfo.ConvertTime(utcTime, tzi)
+            : utcTime;
     }
 
     public bool HasRoles(params int[] roles) => roles.Any(r => GetPrincipal()?.IsInRole(r.ToString()) ?? false);

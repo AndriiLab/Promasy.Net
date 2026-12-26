@@ -8,11 +8,21 @@ using Promasy.Modules.Core.Permissions;
 
 namespace Promasy.Modules.Core.Validation;
 
+/// <summary>
+/// Validator which also checks the permission of the current user.
+/// </summary>
 public interface IPermissionsValidator<TModel> : IValidator<TModel> where TModel : IRequestWithPermissionValidation
 {
+    /// <summary>
+    /// Sets the conditions of the endpoint. It must be called before the validation.
+    /// </summary>
     void SetRoleConditions(IReadOnlyCollection<(RoleName Role, PermissionCondition Condition)> rc);
 }
 
+/// <summary>
+/// Base of the validators for endpoints with permission conditions. A missing permission is an error with the code 403.
+/// Override a <c>Verify*</c> method when a condition needs more than the id of the request.
+/// </summary>
 public abstract class AbstractPermissionsValidator<TModel> : AbstractValidator<TModel>, IPermissionsValidator<TModel>
     where TModel : IRequestWithPermissionValidation
 {

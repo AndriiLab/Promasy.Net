@@ -13,6 +13,26 @@
     <Project Path="Modules/Promasy.Modules.Suppliers/Promasy.Modules.Suppliers.csproj" />
     <Project Path="Modules/Promasy.Modules.Units/Promasy.Modules.Units.csproj" />
   </Folder>
+  <Folder Name="/UnitTests/">
+    <Project Path="UnitTests/Promasy.Application.UnitTests/Promasy.Application.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Core.UnitTests/Promasy.Core.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Domain.UnitTests/Promasy.Domain.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Modules.Auth.UnitTests/Promasy.Modules.Auth.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Modules.Core.UnitTests/Promasy.Modules.Core.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Modules.Cpv.UnitTests/Promasy.Modules.Cpv.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Modules.Dashboard.UnitTests/Promasy.Modules.Dashboard.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Modules.Employees.UnitTests/Promasy.Modules.Employees.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Modules.Files.UnitTests/Promasy.Modules.Files.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Modules.Finances.UnitTests/Promasy.Modules.Finances.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Modules.Manufacturers.UnitTests/Promasy.Modules.Manufacturers.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Modules.Orders.UnitTests/Promasy.Modules.Orders.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Modules.Organizations.UnitTests/Promasy.Modules.Organizations.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Modules.Suppliers.UnitTests/Promasy.Modules.Suppliers.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Modules.Units.UnitTests/Promasy.Modules.Units.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Persistence.UnitTests/Promasy.Persistence.UnitTests.csproj" />
+    <Project Path="UnitTests/Promasy.Tests.Common/Promasy.Tests.Common.csproj" />
+    <Project Path="UnitTests/Promasy.Web.Api.UnitTests/Promasy.Web.Api.UnitTests.csproj" />
+  </Folder>
   <Project Path="Promasy.Application/Promasy.Application.csproj" />
   <Project Path="Promasy.Core/Promasy.Core.csproj" />
   <Project Path="Promasy.Domain/Promasy.Domain.csproj" />

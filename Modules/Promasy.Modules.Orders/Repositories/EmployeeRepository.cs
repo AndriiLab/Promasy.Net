@@ -29,9 +29,9 @@ internal class EmployeeRepository : IEmployeeRules, IEmployeesRepository
             .Select(e => new { e.Id, e.ShortName, e.PrimaryPhone, e.SubDepartment.DepartmentId })
             .ToListAsync();
 
-        return employees.Select(e =>
-                new EmployeeDto(e.Id, e.ShortName, e.PrimaryPhone, e.DepartmentId,
-                    idRolesList.First(r => r.Item1 == e.Id).Item2))
+        return employees
+            .Join(idRolesList, e => e.Id, r => r.Item1,
+                (e, r) => new EmployeeDto(e.Id, e.ShortName, e.PrimaryPhone, e.DepartmentId, r.Item2))
             .ToList();
     }
 

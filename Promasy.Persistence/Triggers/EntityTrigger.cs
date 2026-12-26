@@ -6,6 +6,9 @@ using Promasy.Persistence.Context;
 
 namespace Promasy.Persistence.Triggers;
 
+/// <summary>
+/// Sets the author and the date of a change. Without a signed-in user the given author is kept.
+/// </summary>
 public class EntityTrigger : IBeforeSaveTrigger<IBaseEntity>
 {
     private readonly PromasyContext _context;

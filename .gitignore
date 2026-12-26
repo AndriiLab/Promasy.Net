@@ -576,3 +576,5 @@ MigrationBackup/
 
 **/appsettings.Development.json
 **/Reports/
+# Test results and coverage reports
+TestResults/

@@ -5,6 +5,10 @@ namespace Promasy.Modules.Files.Helpers;
 
 public static class MediaTypeNameHelper
 {
+    /// <summary>
+    /// Returns the media type for the extension of the file.
+    /// </summary>
+    /// <exception cref="Promasy.Core.Exceptions.ServiceException">The extension is not supported.</exception>
     public static string GetMediaTypeName(string fileName)
     {
         var extension = Path.GetExtension(fileName).ToLower();

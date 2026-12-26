@@ -1,5 +1,8 @@
 ﻿namespace Promasy.Persistence.Seed;
 
+/// <summary>
+/// Organization and administrator to create on start. All values are required when the seed is enabled.
+/// </summary>
 internal class DefaultOrganizationSeedSettings
 {
     public bool EnableSeedDefaults { get; set; }

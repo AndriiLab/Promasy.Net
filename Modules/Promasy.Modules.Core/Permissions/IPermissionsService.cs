@@ -5,8 +5,14 @@ using Promasy.Modules.Core.Responses;
 
 namespace Promasy.Modules.Core.Permissions;
 
+/// <summary>
+/// Permissions of all endpoints, collected when the endpoints are mapped.
+/// </summary>
 public interface IPermissionsService
 {
+    /// <summary>
+    /// Returns what a user with the roles can do. The least restrictive condition of the roles wins, forbidden actions are omitted.
+    /// </summary>
     IReadOnlyCollection<EndpointPermission> GetPermissionForRoles(IReadOnlyCollection<RoleName> roleNames);
 }
 
@@ -38,9 +44,19 @@ internal class PermissionsService : IPermissionsService
     }
 }
 
+/// <summary>
+/// Collects the permissions while endpoints are mapped.
+/// </summary>
 internal interface IPermissionsServiceBuilder
 {
+    /// <summary>
+    /// Adds a permission of one role.
+    /// </summary>
+    /// <exception cref="Promasy.Core.Exceptions.ServiceException">The role already has a condition for the action, or the service is built.</exception>
     void AddPermission(string key, PermissionAction action, RoleName role, PermissionCondition condition);
+    /// <summary>
+    /// Creates the service. No permission can be added afterwards.
+    /// </summary>
     IPermissionsService Build();
 }
 

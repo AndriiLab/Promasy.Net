@@ -7,10 +7,13 @@ namespace Promasy.Modules.Auth.Helpers;
 
 internal static class TokenHelper
 {
+    /// <summary>
+    /// Creates a signed access token with the claims.
+    /// </summary>
     public static string GenerateJwtToken(IEnumerable<Claim> claims, string secret, int validityMinutes)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.ASCII.GetBytes(secret);
+        var key = Encoding.UTF8.GetBytes(secret);
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),
@@ -21,10 +24,13 @@ internal static class TokenHelper
         return tokenHandler.WriteToken(token);
     }
 
+    /// <summary>
+    /// Creates a signed refresh token. Every token is unique, also within the same second.
+    /// </summary>
     public static string GenerateRefreshToken(int employeeId, string secret, int validityMinutes)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.ASCII.GetBytes(secret);
+        var key = Encoding.UTF8.GetBytes(secret);
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(new[]
@@ -40,6 +46,9 @@ internal static class TokenHelper
         return tokenHandler.WriteToken(token);
     }
     
+    /// <summary>
+    /// Returns the employee of a refresh token, or null when the token is missing, expired, wrongly signed or an access token.
+    /// </summary>
     public static int? ValidateAndGetEmployeeId(string? token, string secret)
     {
         if (string.IsNullOrEmpty(token))
@@ -48,7 +57,7 @@ internal static class TokenHelper
         }
 
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.ASCII.GetBytes(secret);
+        var key = Encoding.UTF8.GetBytes(secret);
         try
         {
             tokenHandler.ValidateToken(token, new TokenValidationParameters

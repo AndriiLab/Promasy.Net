@@ -73,7 +73,8 @@ The web application reads the address of the API from `VITE_PROMASY_API_URL` in 
 Swagger is available on `https://localhost:5001/swagger` (only in the Development environment).
 
 To build everything, run `dotnet build Promasy.slnx` in the root and `npm run build` in `Promasy.Web.Frontend`. The
-frontend build also checks the types. There are no automated tests yet.
+frontend build also checks the types. Run the backend unit tests with `dotnet test --solution Promasy.Backend.slnf`; the
+frontend has no tests yet.
 
 ## Migration from the original ProMaSy
 

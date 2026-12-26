@@ -27,13 +27,13 @@ internal class ManufacturersRepository : IManufacturerRules, IManufacturersRepos
 
     public async Task<bool> IsNameUniqueAsync(string name, CancellationToken ct)
     {
-        return await _database.Manufacturers.AnyAsync(m => EF.Functions.ILike(m.Name, name), ct) == false;
+        return await _database.Manufacturers.AnyAsync(m => EF.Functions.ILike(m.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public async Task<bool> IsNameUniqueAsync(string name, int id, CancellationToken ct)
     {
         return await _database.Manufacturers.Where(u => u.Id != id)
-            .AnyAsync(m => EF.Functions.ILike(m.Name, name), ct) == false;
+            .AnyAsync(m => EF.Functions.ILike(m.Name, LikePattern.Exact(name), LikePattern.EscapeCharacter), ct) == false;
     }
 
     public Task<bool> IsUsedAsync(int id, CancellationToken ct)
@@ -47,7 +47,7 @@ internal class ManufacturersRepository : IManufacturerRules, IManufacturersRepos
             .AsNoTracking();
         if (!string.IsNullOrEmpty(request.Search))
         {
-            query = query.Where(u => EF.Functions.ILike(u.Name, $"%{request.Search}%"));
+            query = query.Where(u => EF.Functions.ILike(u.Name, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter));
         }
 
         return query

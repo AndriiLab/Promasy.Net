@@ -18,6 +18,6 @@ internal partial class GetFilesByNameRequestValidator : AbstractValidator<GetFil
             .WithMessage(localizer["File name incorrect"]);
     }
 
-    [GeneratedRegex(@"^[\w-]+\.[A-Za-z]{3}$")]
+    [GeneratedRegex(@"^[\w-]+\.[A-Za-z]{3,4}$")]
     private static partial Regex FileNameRegex();
 }

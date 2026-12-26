@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Localization;
 using Promasy.Application.Interfaces;
 using Promasy.Core.Resources;
+using Promasy.Domain.Orders;
 using Promasy.Domain.Organizations;
 using Promasy.Modules.Finances.Interfaces;
 using Promasy.Modules.Core.Permissions;
@@ -33,7 +34,9 @@ internal class UpdateFinanceSubDepartmentRequestValidator : AbstractPermissionsV
             .WithMessage(localizer["Sub-department not exist"]);
 
         RuleFor(r => r.TotalEquipment)
-            .GreaterThanOrEqualTo(0);
+            .GreaterThanOrEqualTo(0)
+            .MustAsync((r, total, t) => rules.CoversSpentAmountAsync(r.Id, OrderType.Equipment, total, t))
+            .WithMessage(localizer["Total cannot be less than the spent amount"]);
         
         When(r => r.TotalEquipment > 0, () =>
         {
@@ -44,7 +47,9 @@ internal class UpdateFinanceSubDepartmentRequestValidator : AbstractPermissionsV
         });
 
         RuleFor(r => r.TotalMaterials)
-            .GreaterThanOrEqualTo(0);
+            .GreaterThanOrEqualTo(0)
+            .MustAsync((r, total, t) => rules.CoversSpentAmountAsync(r.Id, OrderType.Material, total, t))
+            .WithMessage(localizer["Total cannot be less than the spent amount"]);
         
         When(r => r.TotalMaterials > 0, () =>
         {
@@ -55,7 +60,9 @@ internal class UpdateFinanceSubDepartmentRequestValidator : AbstractPermissionsV
         });
 
         RuleFor(r => r.TotalServices)
-            .GreaterThanOrEqualTo(0);
+            .GreaterThanOrEqualTo(0)
+            .MustAsync((r, total, t) => rules.CoversSpentAmountAsync(r.Id, OrderType.Service, total, t))
+            .WithMessage(localizer["Total cannot be less than the spent amount"]);
         
         When(r => r.TotalServices > 0, () =>
         {

@@ -1,5 +1,8 @@
 namespace Promasy.Core.Persistence;
 
+/// <summary>
+/// Maximum lengths of text columns. Validators use the same values.
+/// </summary>
 public static class PersistenceConstant
 {
     public const int FieldMini = 100;

@@ -4,6 +4,10 @@ using Promasy.Core.Exceptions;
 
 namespace Promasy.Modules.Core.Exceptions;
 
+/// <summary>
+/// Turns <see cref="ApiException"/> into a response with its status and other <see cref="PromasyException"/> into problem
+/// details with the status 500. Other exceptions are not handled, their messages are not meant for users.
+/// </summary>
 public class PromasyExceptionHandlerMiddleware
 {
     private readonly RequestDelegate _next;

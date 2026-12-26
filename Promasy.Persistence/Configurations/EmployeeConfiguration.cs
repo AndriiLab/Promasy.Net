@@ -33,6 +33,11 @@ namespace Promasy.Persistence.Configurations
                 .HasMaxLength(PersistenceConstant.FieldMedium)
                 .IsRequired();
             
+            // a user name of a deleted employee can be used again
+            builder.HasIndex(b => b.UserName)
+                .IsUnique()
+                .HasFilter(@"""Deleted"" = false");
+
             builder.Property(b => b.PrimaryPhone)
                 .HasMaxLength(PersistenceConstant.FieldMedium)
                 .IsRequired();

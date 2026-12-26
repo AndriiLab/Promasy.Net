@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# checks/pull-requests: write lets the report steps create a check run and comment on PRs.
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      # The solution filter leaves the frontend out, its project would need an npm install.
+      # global.json opts dotnet test into Microsoft.Testing.Platform; --report-xunit-trx comes with xunit.v3,
+      # --coverage with Microsoft.Testing.Extensions.CodeCoverage. Both write one file per test project.
+      - name: Test
+        run: >-
+          dotnet test --solution Promasy.Backend.slnf -c Release
+          --results-directory TestResults
+          --report-xunit-trx
+          --coverage --coverage-output-format cobertura
+
+      # Tests run/passed/failed/skipped in the job summary, a "Test Results" check and a PR comment.
+      - name: Publish test results
+        if: ${{ !cancelled() }}
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          files: TestResults/**/*.trx
+
+      # Merges the per-project Cobertura files into one report, without the tests and generated code.
+      - name: Build coverage report
+        if: ${{ !cancelled() }}
+        uses: danielpalme/ReportGenerator-GitHub-Action@v5
+        with:
+          reports: TestResults/**/*.cobertura.xml
+          targetdir: coverage
+          reporttypes: Html;MarkdownSummaryGithub
+          assemblyfilters: +Promasy.*;-*.UnitTests;-Promasy.Tests.Common
+          filefilters: -*.Designer.cs;-*.g.cs;-*/Migrations/*
+          title: Code Coverage
+
+      - name: Publish coverage to job summary
+        if: ${{ !cancelled() && hashFiles('coverage/SummaryGithub.md') != '' }}
+        run: cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      # PRs from forks get a read-only token, so the comment is only attempted for branches of this repo.
+      - name: Publish coverage to PR
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('coverage/SummaryGithub.md') != '' }}
+        uses: marocchino/sticky-pull-request-comment@v4
+        with:
+          header: coverage
+          path: coverage/SummaryGithub.md
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            TestResults
+            coverage
+          if-no-files-found: ignore
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: Promasy.Web.Frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      # The Vite config always loads the HTTPS plugin, which exports the ASP.NET Core development certificate.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: Promasy.Web.Frontend/package-lock.json
+
+      - name: Create the development certificate
+        run: |
+          mkdir -p "$HOME/.aspnet/https"
+          dotnet dev-certs https
+
+      - name: Install npm packages
+        run: npm ci
+
+      - name: Type-check and build
+        run: npm run build
+
+  # Replaces CodeQL default setup (which must be disabled in the repo settings, or uploads are rejected).
+  # build-mode none extracts the sources without a build. It only starts when the other jobs passed.
+  codeql:
+    needs: [ tests, frontend ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ csharp, javascript-typescript, actions ]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}

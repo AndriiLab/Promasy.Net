@@ -2,6 +2,9 @@
 
 namespace Promasy.Modules.Auth.Helpers;
 
+/// <summary>
+/// Keeps the refresh token in a cookie which scripts and other sites cannot use.
+/// </summary>
 internal static class RefreshTokenCookieHelper
 {
     private const string RefreshTokenCookieKey = "refresh_token";

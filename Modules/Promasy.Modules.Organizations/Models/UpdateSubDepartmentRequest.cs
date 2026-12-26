@@ -24,7 +24,7 @@ internal class UpdateSubDepartmentRequestValidator : AbstractPermissionsValidato
             .MaximumLength(PersistenceConstant.FieldMedium);
 
         RuleFor(r => r)
-            .MustAsync((r, t) => rules.IsExistsAsync(r.Id, t))
+            .MustAsync((r, t) => rules.IsExistsAsync(r.Id, r.DepartmentId, t))
             .WithMessage(localizer["Item not exist"]);
             
         RuleFor(r => r)

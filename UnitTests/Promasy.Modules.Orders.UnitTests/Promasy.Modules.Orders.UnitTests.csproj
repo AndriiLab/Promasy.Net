@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Modules\Promasy.Modules.Orders\Promasy.Modules.Orders.csproj" />
+        <ProjectReference Include="..\Promasy.Tests.Common\Promasy.Tests.Common.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="PdfPig" Version="0.1.16" />
+    </ItemGroup>
+
+</Project>

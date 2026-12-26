@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,7 @@ using Promasy.Domain.Orders;
 using Promasy.Domain.Organizations;
 using Promasy.Domain.Suppliers;
 using Promasy.Domain.Vocabulary;
+using Z.EntityFramework.Plus;
 using IDatabase = Promasy.Application.Interfaces.IDatabase;
 
 namespace Promasy.Persistence.Context;
@@ -27,6 +29,7 @@ internal class PromasyDatabase : IExtendedDatabase
 
     public DbSet<Role> Roles => _ctx.Roles;
     public DbSet<Employee> Employees => _ctx.Employees;
+    public IQueryable<Employee> EmployeesOfAllOrganizations => _ctx.Employees.AsNoFilter();
     public DbSet<RefreshToken> RefreshTokens => _ctx.RefreshTokens;
     public DbSet<Address> Addresses => _ctx.Addresses;
     public DbSet<Unit> Units => _ctx.Units;

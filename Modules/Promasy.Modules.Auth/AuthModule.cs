@@ -136,7 +136,8 @@ public class AuthModule : IModule
                 return TypedResults.Ok(new PermissionsResponse(permissions));
             })
             .WithApiDescription(Tag, "Permissions", "Get Permissions")
-            .Produces(StatusCodes.Status401Unauthorized);
+            .Produces(StatusCodes.Status401Unauthorized)
+            .RequireAuthorization();
 
         return app;
     }

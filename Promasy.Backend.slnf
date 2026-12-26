@@ -1,0 +1,42 @@
+{
+  "solution": {
+    "path": "Promasy.slnx",
+    "projects": [
+      "Modules\\Promasy.Modules.Auth\\Promasy.Modules.Auth.csproj",
+      "Modules\\Promasy.Modules.Core\\Promasy.Modules.Core.csproj",
+      "Modules\\Promasy.Modules.Cpv\\Promasy.Modules.Cpv.csproj",
+      "Modules\\Promasy.Modules.Dashboard\\Promasy.Modules.Dashboard.csproj",
+      "Modules\\Promasy.Modules.Employees\\Promasy.Modules.Employees.csproj",
+      "Modules\\Promasy.Modules.Files\\Promasy.Modules.Files.csproj",
+      "Modules\\Promasy.Modules.Finances\\Promasy.Modules.Finances.csproj",
+      "Modules\\Promasy.Modules.Manufacturers\\Promasy.Modules.Manufacturers.csproj",
+      "Modules\\Promasy.Modules.Orders\\Promasy.Modules.Orders.csproj",
+      "Modules\\Promasy.Modules.Organizations\\Promasy.Modules.Organizations.csproj",
+      "Modules\\Promasy.Modules.Suppliers\\Promasy.Modules.Suppliers.csproj",
+      "Modules\\Promasy.Modules.Units\\Promasy.Modules.Units.csproj",
+      "UnitTests\\Promasy.Application.UnitTests\\Promasy.Application.UnitTests.csproj",
+      "UnitTests\\Promasy.Core.UnitTests\\Promasy.Core.UnitTests.csproj",
+      "UnitTests\\Promasy.Domain.UnitTests\\Promasy.Domain.UnitTests.csproj",
+      "UnitTests\\Promasy.Modules.Auth.UnitTests\\Promasy.Modules.Auth.UnitTests.csproj",
+      "UnitTests\\Promasy.Modules.Core.UnitTests\\Promasy.Modules.Core.UnitTests.csproj",
+      "UnitTests\\Promasy.Modules.Cpv.UnitTests\\Promasy.Modules.Cpv.UnitTests.csproj",
+      "UnitTests\\Promasy.Modules.Dashboard.UnitTests\\Promasy.Modules.Dashboard.UnitTests.csproj",
+      "UnitTests\\Promasy.Modules.Employees.UnitTests\\Promasy.Modules.Employees.UnitTests.csproj",
+      "UnitTests\\Promasy.Modules.Files.UnitTests\\Promasy.Modules.Files.UnitTests.csproj",
+      "UnitTests\\Promasy.Modules.Finances.UnitTests\\Promasy.Modules.Finances.UnitTests.csproj",
+      "UnitTests\\Promasy.Modules.Manufacturers.UnitTests\\Promasy.Modules.Manufacturers.UnitTests.csproj",
+      "UnitTests\\Promasy.Modules.Orders.UnitTests\\Promasy.Modules.Orders.UnitTests.csproj",
+      "UnitTests\\Promasy.Modules.Organizations.UnitTests\\Promasy.Modules.Organizations.UnitTests.csproj",
+      "UnitTests\\Promasy.Modules.Suppliers.UnitTests\\Promasy.Modules.Suppliers.UnitTests.csproj",
+      "UnitTests\\Promasy.Modules.Units.UnitTests\\Promasy.Modules.Units.UnitTests.csproj",
+      "UnitTests\\Promasy.Persistence.UnitTests\\Promasy.Persistence.UnitTests.csproj",
+      "UnitTests\\Promasy.Tests.Common\\Promasy.Tests.Common.csproj",
+      "UnitTests\\Promasy.Web.Api.UnitTests\\Promasy.Web.Api.UnitTests.csproj",
+      "Promasy.Application\\Promasy.Application.csproj",
+      "Promasy.Core\\Promasy.Core.csproj",
+      "Promasy.Domain\\Promasy.Domain.csproj",
+      "Promasy.Persistence\\Promasy.Persistence.csproj",
+      "Promasy.Web.Api\\Promasy.Web.Api.csproj"
+    ]
+  }
+}

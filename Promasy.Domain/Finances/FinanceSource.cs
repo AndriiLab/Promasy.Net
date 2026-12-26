@@ -4,6 +4,9 @@ using Promasy.Core.Persistence;
 
 namespace Promasy.Domain.Finances;
 
+/// <summary>
+/// Fund with a separate budget for equipment, materials and services.
+/// </summary>
 public class FinanceSource : OrganizationEntity
 {
     public string Number { get; set; }

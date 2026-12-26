@@ -83,8 +83,14 @@ internal class FinanceSubDepartmentsSubModule : SubModule
 
          app.MapPost(RoutePrefix,
                  async ([FromBody] CreateFinanceSubDepartmentRequest request, [FromRoute] int financeId,
-                     [FromServices] IFinanceSubDepartmentsRepository repository) =>
+                     [FromServices] IFinanceSubDepartmentsRepository repository,
+                     [FromServices] IStringLocalizer<SharedResource> localizer) =>
                  {
+                     if (request.FinanceSourceId != financeId)
+                     {
+                         throw new ApiException(localizer["Incorrect Id"]);
+                     }
+
                      await repository.CreateAsync(new CreateFinanceSubDepartmentDto(request.FinanceSourceId,
                          request.SubDepartmentId,
                          request.TotalEquipment, request.TotalMaterials, request.TotalServices));

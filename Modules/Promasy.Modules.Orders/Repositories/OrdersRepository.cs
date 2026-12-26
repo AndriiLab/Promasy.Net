@@ -119,7 +119,7 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
         {
             query = query.Where(u => EF.Functions.ToTsVector("simple", u.Description)
                                          .Matches(EF.Functions.PlainToTsQuery("simple", request.Search))  ||
-                                     EF.Functions.ILike(u.CatNum, $"%{request.Search}%"));
+                                     EF.Functions.ILike(u.CatNum, LikePattern.Contains(request.Search), LikePattern.EscapeCharacter));
         }
 
         var spentAmount = await query.SumAsync(o => o.Total);
@@ -163,7 +163,7 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
 
         if (!string.IsNullOrEmpty(request.CatNum))
         {
-            query = query.Where(u => EF.Functions.ILike(u.CatNum, $"%{request.CatNum}%"));
+            query = query.Where(u => EF.Functions.ILike(u.CatNum, LikePattern.Contains(request.CatNum), LikePattern.EscapeCharacter));
         }
         
         var response = await query
@@ -255,10 +255,8 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
         
             await _database.SaveChangesAsync();
 
-            if (await _database.FinanceSubDepartmentsWithSpendView.Where(f => f.Id == item.FinanceSubDepartmentId)
-                    .AnyAsync(f => f.LeftMaterials < 0 || f.LeftEquipment < 0 || f.LeftServices < 0))
+            if (!await IsSufficientFundsAsync(item.FinanceSubDepartmentId, 0, item.Type, CancellationToken.None))
             {
-                await trx.RollbackAsync();
                 throw new RepositoryException(_localizer["Insufficient funds for the order"]);
             }
 
@@ -285,7 +283,10 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
                 await trx.RollbackAsync();
                 return;
             }
-        
+
+            var oldTotal = entity.Total;
+            var isMoved = entity.FinanceSubDepartmentId != item.FinanceSubDepartmentId || entity.Type != item.Type;
+
             entity.Description = item.Description;
             entity.CatNum = item.CatNum;
             entity.OnePrice = item.OnePrice;
@@ -302,10 +303,10 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
         
             await _database.SaveChangesAsync();
 
-            if (await _database.FinanceSubDepartmentsWithSpendView.Where(f => f.Id == item.FinanceSubDepartmentId)
-                    .AnyAsync(f => f.LeftMaterials < 0 || f.LeftEquipment < 0 || f.LeftServices < 0))
+            // the same rule as in the validation: an order which has not grown is allowed in an exceeded budget
+            if ((isMoved || entity.Total > oldTotal)
+                && !await IsSufficientFundsAsync(item.FinanceSubDepartmentId, 0, item.Type, CancellationToken.None))
             {
-                await trx.RollbackAsync();
                 throw new RepositoryException(_localizer["Insufficient funds for the order"]);
             }
 

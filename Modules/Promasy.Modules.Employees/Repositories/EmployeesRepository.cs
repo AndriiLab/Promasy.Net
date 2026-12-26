@@ -30,14 +30,14 @@ internal class EmployeesRepository : IEmployeeRules, IEmployeesRepository
     public async Task<bool> IsEmailUniqueAsync(string email, CancellationToken ct)
     {
         return await _database.Employees
-            .AnyAsync(e => EF.Functions.ILike(e.Email, email), ct) == false;
+            .AnyAsync(e => EF.Functions.ILike(e.Email, LikePattern.Exact(email), LikePattern.EscapeCharacter), ct) == false;
         ;
     }
 
     public async Task<bool> IsEmailUniqueAsync(string email, int id, CancellationToken ct)
     {
         return await _database.Employees.Where(e => e.Id != id)
-            .AnyAsync(e => EF.Functions.ILike(e.Email, email), ct) == false;
+            .AnyAsync(e => EF.Functions.ILike(e.Email, LikePattern.Exact(email), LikePattern.EscapeCharacter), ct) == false;
         ;
     }
 
@@ -54,8 +54,8 @@ internal class EmployeesRepository : IEmployeeRules, IEmployeesRepository
 
     public async Task<bool> IsUserNameUniqueAsync(string userName, CancellationToken ct)
     {
-        return await _database.Employees
-            .AnyAsync(e => EF.Functions.ILike(e.UserName, userName), ct) == false;
+        // user names are stored in lower case
+        return !await _database.EmployeesOfAllOrganizations.AnyAsync(e => e.UserName == userName.ToLower(), ct);
     }
 
     public bool CanHaveRoles(RoleName[] roles)
@@ -77,7 +77,7 @@ internal class EmployeesRepository : IEmployeeRules, IEmployeesRepository
             .Select(r => r.Name)
             .ToListAsync(ct);
 
-        return !existingRoles.Except(roles).Any() || roles.All(r => r == RoleName.User);
+        return !roles.Except(existingRoles).Any() || roles.All(r => r == RoleName.User);
     }
 
     public async Task<bool> CanHaveSubDepartmentAsync(int subDepartmentId, int id, CancellationToken ct)
@@ -107,12 +107,12 @@ internal class EmployeesRepository : IEmployeeRules, IEmployeesRepository
 
         if (!string.IsNullOrEmpty(request.Search))
         {
-            var pattern = $"%{request.Search}%";
+            var pattern = LikePattern.Contains(request.Search);
             query = query.Where(e =>
-                EF.Functions.ILike(e.FirstName, pattern) ||
-                EF.Functions.ILike(e.LastName, pattern) ||
-                EF.Functions.ILike(e.MiddleName, pattern) ||
-                EF.Functions.ILike(e.Email, pattern) ||
+                EF.Functions.ILike(e.FirstName, pattern, LikePattern.EscapeCharacter) ||
+                EF.Functions.ILike(e.LastName, pattern, LikePattern.EscapeCharacter) ||
+                EF.Functions.ILike(e.MiddleName, pattern, LikePattern.EscapeCharacter) ||
+                EF.Functions.ILike(e.Email, pattern, LikePattern.EscapeCharacter) ||
                 e.PrimaryPhone.Contains(request.Search) ||
                 e.ReservePhone.Contains(request.Search));
         }
@@ -185,7 +185,7 @@ internal class EmployeesRepository : IEmployeeRules, IEmployeesRepository
         entity.ReservePhone = employee.ReservePhone;
         entity.SubDepartmentId = employee.SubDepartmentId;
 
-        if (entity.Roles.Select(r => r.Name).Except(employee.Roles).Any())
+        if (!entity.Roles.Select(r => r.Name).ToHashSet().SetEquals(employee.Roles))
         {
             var roles = await _database.Roles
                 .Where(r => employee.Roles.Contains(r.Name))

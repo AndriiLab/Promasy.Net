@@ -4,6 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Promasy.Modules.Core.Modules;
 
+/// <summary>
+/// Part of a module with endpoints under the route of its parent. The parent registers and maps it.
+/// </summary>
 public abstract class SubModule : IModule
 {
     public abstract string Tag { get; }

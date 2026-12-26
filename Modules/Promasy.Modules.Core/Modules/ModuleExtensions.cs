@@ -10,6 +10,10 @@ public static class ModuleExtensions
 {
     private static readonly List<IModule> RegisteredModules = [];
 
+    /// <summary>
+    /// Registers the module and, from its assembly, all validators and the implementations of <see cref="IService"/>,
+    /// <see cref="IRepository"/> and <see cref="IRules{T}"/>, also internal ones.
+    /// </summary>
     public static IServiceCollection RegisterModule<TModule>(this IServiceCollection services, IConfiguration configuration) where TModule : class, IModule
     {
         // register assembly validators
@@ -38,6 +42,9 @@ public static class ModuleExtensions
         return services;
     }
 
+    /// <summary>
+    /// Maps the endpoints of all registered modules in the order of their registration.
+    /// </summary>
     public static WebApplication MapEndpoints(this WebApplication app)
     {
         foreach (var module in RegisteredModules)

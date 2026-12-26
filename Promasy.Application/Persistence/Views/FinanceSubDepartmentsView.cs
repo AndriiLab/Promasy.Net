@@ -4,6 +4,9 @@ using Promasy.Domain.Organizations;
 
 namespace Promasy.Application.Persistence.Views;
 
+/// <summary>
+/// Budget of a sub-department with the money not spent by orders (Left*).
+/// </summary>
 public class FinanceSubDepartmentsView : Entity
 {
     public int FinanceSourceId { get; set; }
