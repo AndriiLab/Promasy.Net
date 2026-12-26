@@ -10,6 +10,9 @@ namespace Promasy.Persistence.Seed;
 
 internal static class OrganizationSeed
 {
+    /// <summary>
+    /// Creates the organization, its department, sub-department and administrator. Existing ones are found by name and kept.
+    /// </summary>
     public static void EnsureDefaultsCreated(PromasyContext context, DefaultOrganizationSeedSettings settings)
     {
         if (!settings.EnableSeedDefaults)

@@ -11,6 +11,9 @@ namespace Promasy.Persistence
 {
     public static class DependencyInjection
     {
+        /// <summary>
+        /// Registers the database and its triggers.
+        /// </summary>
         public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
         {
             services.AddDbContext<PromasyContext>(o =>
@@ -25,6 +28,9 @@ namespace Promasy.Persistence
             return services;
         }
 
+        /// <summary>
+        /// Applies migrations, then creates the missing roles and the default organization in one transaction.
+        /// </summary>
         public static IApplicationBuilder PreparePersistence(this IApplicationBuilder app)
         {
             using var serviceScope = app.ApplicationServices

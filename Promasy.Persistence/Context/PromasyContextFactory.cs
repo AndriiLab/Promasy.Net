@@ -6,6 +6,10 @@ using Microsoft.Extensions.Configuration;
 
 namespace Promasy.Persistence.Context
 {
+    /// <summary>
+    /// Creates the context for the EF Core tools. It reads the settings of Promasy.Web.Api, so the tools must run in the
+    /// directory of this project with <c>ASPNETCORE_ENVIRONMENT</c> set.
+    /// </summary>
     public class PromasyContextFactory : IDesignTimeDbContextFactory<PromasyContext>
     {
         private const string ConnectionStringName = "DatabaseConnection";

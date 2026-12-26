@@ -3,8 +3,14 @@ using System.Text;
 
 namespace Promasy.Application.Security;
 
+/// <summary>
+/// Hashing of passwords.
+/// </summary>
 public static class PasswordHelper
 {
+    /// <summary>
+    /// Hashes the password with BCrypt. The salt is a part of the hash.
+    /// </summary>
     public static string Hash(string password)
     {
         ArgumentNullException.ThrowIfNull(password);
@@ -12,6 +18,12 @@ public static class PasswordHelper
         return BCrypt.Net.BCrypt.HashPassword(password);
     }
 
+    /// <summary>
+    /// Checks the password.
+    /// </summary>
+    /// <param name="password">password to check, an empty one is never valid</param>
+    /// <param name="hash">stored hash</param>
+    /// <param name="salt">salt of the legacy application, <c>null</c> for BCrypt hashes</param>
     public static bool Validate(string password, string hash, long? salt)
     {
         if (string.IsNullOrWhiteSpace(password))

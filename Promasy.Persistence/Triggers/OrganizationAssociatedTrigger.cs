@@ -5,6 +5,9 @@ using Promasy.Persistence.Context;
 
 namespace Promasy.Persistence.Triggers;
 
+/// <summary>
+/// Assigns new entities to the organization of the current user, unless the organization is set.
+/// </summary>
 public class OrganizationAssociatedTrigger : IBeforeSaveTrigger<IOrganizationAssociated>
 {
     private readonly PromasyContext _context;

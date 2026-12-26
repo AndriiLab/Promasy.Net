@@ -7,6 +7,9 @@ namespace Promasy.Persistence.Seed;
 
 internal static class RoleSeed
 {
+    /// <summary>
+    /// Creates the roles which are missing in the database.
+    /// </summary>
     public static void EnsureRolesCreated(PromasyContext context)
     {
         if (context.Roles.Count() == Enum.GetValues<RoleName>().Length)

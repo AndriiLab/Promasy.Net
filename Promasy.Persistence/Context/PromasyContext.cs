@@ -16,6 +16,9 @@ using Z.EntityFramework.Plus;
 
 namespace Promasy.Persistence.Context
 {
+    /// <summary>
+    /// EF Core context. Use it through <see cref="IDatabase"/>, except for seeding and migrations.
+    /// </summary>
     public class PromasyContext : DbContext
     {
         public DbSet<Role> Roles { get; set; }
@@ -43,6 +46,7 @@ namespace Promasy.Persistence.Context
         
         
 #pragma warning disable CS8618
+        /// <summary>Limits the data to the organization of the signed-in user. Without a user there is no limit.</summary>
         public PromasyContext(DbContextOptions<PromasyContext> options, IUserContext? userContext) : base(options)
         {
             // there is no user context at design time
