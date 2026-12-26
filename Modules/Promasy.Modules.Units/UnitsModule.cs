@@ -38,7 +38,7 @@ public class UnitsModule : IModule
             .WithApiDescription(Tag, "GetUnitsList", "Get Units list")
             .RequireAuthorization();
 
-        app.MapGet($"{RoutePrefix}/{{id:int}}", async ([FromQuery] int id, [FromServices] IUnitsRepository repository) =>
+        app.MapGet($"{RoutePrefix}/{{id:int}}", async ([FromRoute] int id, [FromServices] IUnitsRepository repository) =>
             {
                 var unit = await repository.GetByIdAsync(id);
                 if (unit is null)
