@@ -4,7 +4,7 @@ Every bug has a test which describes the correct behaviour. Until the bug is fix
 `[Fact(Explicit = true), Trait("Bug", "BUG-nnn")]`, so it does not run with the others. To run such tests:
 
 ```bash
-dotnet run --project Tests/<project> -- -explicit only
+dotnet run --project UnitTests/<project> -- -explicit only
 ```
 
 After the fix remove `Explicit = true` and keep the trait. Status: `open`, `fixed` or `intended` (not a bug).

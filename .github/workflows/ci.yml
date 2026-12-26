@@ -53,7 +53,7 @@ jobs:
           reports: TestResults/**/*.cobertura.xml
           targetdir: coverage
           reporttypes: Html;MarkdownSummaryGithub
-          assemblyfilters: +Promasy.*;-*.Tests;-Promasy.Tests.Common
+          assemblyfilters: +Promasy.*;-*.UnitTests;-Promasy.Tests.Common
           filefilters: -*.Designer.cs;-*.g.cs;-*/Migrations/*
           title: Code Coverage
 

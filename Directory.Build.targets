@@ -2,7 +2,7 @@
 
     <!-- Classes of the modules stay internal, only the tests can see them. -->
     <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
-        <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+        <InternalsVisibleTo Include="$(AssemblyName).UnitTests" />
         <InternalsVisibleTo Include="Promasy.Tests.Common" />
         <!-- NSubstitute creates its proxies in this assembly -->
         <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
