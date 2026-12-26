@@ -22,6 +22,9 @@
     <Project Path="Tests/Promasy.Modules.Cpv.Tests/Promasy.Modules.Cpv.Tests.csproj" />
     <Project Path="Tests/Promasy.Modules.Dashboard.Tests/Promasy.Modules.Dashboard.Tests.csproj" />
     <Project Path="Tests/Promasy.Modules.Files.Tests/Promasy.Modules.Files.Tests.csproj" />
+    <Project Path="Tests/Promasy.Modules.Manufacturers.Tests/Promasy.Modules.Manufacturers.Tests.csproj" />
+    <Project Path="Tests/Promasy.Modules.Suppliers.Tests/Promasy.Modules.Suppliers.Tests.csproj" />
+    <Project Path="Tests/Promasy.Modules.Units.Tests/Promasy.Modules.Units.Tests.csproj" />
     <Project Path="Tests/Promasy.Persistence.Tests/Promasy.Persistence.Tests.csproj" />
     <Project Path="Tests/Promasy.Tests.Common/Promasy.Tests.Common.csproj" />
   </Folder>
