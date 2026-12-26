@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -50,7 +51,9 @@ public sealed class ModuleTestHost : IAsyncDisposable
     public static async Task<ModuleTestHost> StartAsync(IModule module, Action<IServiceCollection> configure)
     {
         var user = new FakeUserContext();
-        var builder = WebApplication.CreateSlimBuilder();
+        // IDEs may run the tests with ASPNETCORE_ENVIRONMENT=Development, which validates all registrations, also those
+        // which the test leaves out, and adds the developer exception page
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
 

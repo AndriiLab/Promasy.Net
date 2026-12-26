@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Promasy.Application.Interfaces;
 using Promasy.Domain.Orders;
@@ -40,7 +41,8 @@ public class CoreModuleTests
     [Fact]
     public async Task RegisterModule_finds_internal_classes_by_convention_and_maps_the_module()
     {
-        var builder = WebApplication.CreateSlimBuilder();
+        // Development would validate the other validators of this assembly, whose dependencies are not registered
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
         builder.Services.RegisterModule<ConventionModule>(Configuration);
         await using var app = builder.Build();
         using var scope = app.Services.CreateScope();
