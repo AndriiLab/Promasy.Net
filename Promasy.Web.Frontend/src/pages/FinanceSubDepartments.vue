@@ -226,6 +226,7 @@ import {PermissionAction} from "@/constants/PermissionActionEnum";
 import {PermissionTag} from "@/constants/PermissionTag";
 import permissionsService, {PermissionParams} from "@/services/permissions-service";
 import { useSessionStore } from "@/store/session";
+import openErrorPageAsync from "@/utils/error-page-utils";
 import processError from "@/utils/error-response-utils";
 import { SelectItem } from "@/utils/fetch-utils";
 import { capitalize } from "@/utils/string-utils";
@@ -324,7 +325,7 @@ async function getDataAsync() {
     await getFinanceSubDepartmentsAsync();
     return;
   } else {
-    await Router.push({ name: "NotFound" });
+    await openErrorPageAsync(response);
   }
 }
 

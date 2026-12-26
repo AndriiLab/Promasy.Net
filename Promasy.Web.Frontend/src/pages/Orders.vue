@@ -271,6 +271,7 @@ import SubDepartmentsApi from "@/services/api/sub-departments";
 import FilesApi from "@/services/api/files";
 import { useSessionStore } from "@/store/session";
 import currency from "@/utils/currency-utils";
+import openErrorPageAsync, { type FailedResponse } from "@/utils/error-page-utils";
 import processError from "@/utils/error-response-utils";
 import { SelectItem } from "@/utils/fetch-utils";
 import { capitalize } from "@/utils/string-utils";
@@ -381,6 +382,7 @@ async function initAsync() {
     return;
   }
   let isSuccess = true;
+  failedResponse = undefined;
   isLoading.value = true;
   typeId.value = parseInt(route.params.type?.toString());
   if (isNaN(typeId.value) || types.value.every(i => i.value !== typeId.value)) {
@@ -408,7 +410,7 @@ async function initAsync() {
   if (isSuccess) {
     await getDataAsync();
   } else {
-    await Router.push({ name: "NotFound" });
+    await openErrorPageAsync(failedResponse);
   }
 }
 
@@ -432,11 +434,16 @@ const debouncedInitAsync =
 const debouncedSetPathAsync =
   debounce(async () => await setPathAsync(), 400);
 
+// the last response which prevents the page from loading
+let failedResponse: FailedResponse | undefined;
+
 async function setDepartmentAsync(id: number) {
   const response = await DepartmentsApi.getById(id, sessionStore.user!.organizationId);
   if (response.success) {
     departments.value = [ { text: response.data!.name, value: response.data!.id } ];
     departmentId.value = response.data!.id;
+  } else {
+    failedResponse = response;
   }
   return response.success;
 }
@@ -446,6 +453,8 @@ async function setSubDepartmentAsync(id: number) {
   if (response.success) {
     subDepartments.value = [ { text: response.data!.name, value: response.data!.id } ];
     subDepartmentId.value = response.data!.id;
+  } else {
+    failedResponse = response;
   }
   return response.success;
 }
@@ -459,6 +468,7 @@ async function setSubDepartmentWithDepartmentAsync(id: number) {
   // the API finds the sub-department by its own id, the department in the path is not used
   const response = await SubDepartmentsApi.getById(id, sessionStore.user!.organizationId, departmentId.value);
   if (!response.success) {
+    failedResponse = response;
     return false;
   }
   const data = response.data!;
@@ -483,8 +493,9 @@ async function setFinanceSourceAsync(id: number) {
     if (fsYear !== sessionStore.year) {
       sessionStore.setYear(fsYear);
     }
+  } else {
+    failedResponse = response;
   }
-
   return response.success;
 }
 

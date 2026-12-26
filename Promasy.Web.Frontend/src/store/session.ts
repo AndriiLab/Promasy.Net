@@ -8,7 +8,7 @@ import {PermissionCondition} from "@/constants/PermissionConditionEnum";
 import {PermissionAction} from "@/constants/PermissionActionEnum";
 
 let activeRefresh: Promise<boolean> | undefined;
-let activeLogout: Promise<boolean> | undefined;
+let activeLogout: Promise<void> | undefined;
 // changes when a session starts or ends, so an operation of an old session does not affect a newer one
 let sessionNumber = 0;
 let loginNumber = 0;
@@ -43,15 +43,17 @@ async function withSessionLock<T>(action: () => Promise<T>, maxWaitMs?: number):
 }
 
 /**
- * @returns false when the server did not confirm that the session is revoked
+ * Revokes the session, with one more try when it fails
+ * @returns false when the server did not confirm it
  */
 async function revokeTokenAsync(): Promise<boolean> {
-  try {
-    return (await AuthApi.revokeToken()).success;
-  } catch {
-    // no answer from the server
-    return false;
+  for (let i = 0; i < 2; i++) {
+    const response = await AuthApi.revokeToken().catch(() => undefined);
+    if (response?.success) {
+      return true;
+    }
   }
+  return false;
 }
 
 /**
@@ -70,6 +72,7 @@ export const useSessionStore = defineStore("session", {
     lastUrl: undefined,
     year: new Date().getFullYear(),
     darkMode: LocalStore.get(keys.darkMode) === "true",
+    isRevokeFailed: false,
   }),
   actions: {
     setLanguage(language: string) {
@@ -95,6 +98,7 @@ export const useSessionStore = defineStore("session", {
         if (response.data?.token) {
           sessionNumber++;
           loginNumber++;
+          this.isRevokeFailed = false;
           this.loginWithToken(response.data.token);
         }
         return response;
@@ -146,7 +150,9 @@ export const useSessionStore = defineStore("session", {
         if (hasWebLocks && wasStored && !LocalStore.get(keys.token)) {
           // The user has signed out in the meantime, do not bring the session back. The token is revoked here too,
           // the tab which waits for the lock to do it can be closed already.
-          await revokeTokenAsync();
+          const isRevoked = await revokeTokenAsync();
+          // a logout in this tab is next and tries it again
+          this.isRevokeFailed = !isRevoked && !activeLogout;
           return { isOver: true };
         }
         const newToken = response.data!.token;
@@ -198,28 +204,27 @@ export const useSessionStore = defineStore("session", {
     },
     /**
      * Ends the session on the server too. Only for a logout by the user.
-     * @returns false when the session is over only in this browser and can still be active on the server
      */
-    async logoutAsync(): Promise<boolean> {
+    async logoutAsync(): Promise<void> {
       activeLogout ??= this.revokeSessionAsync().finally(() => { activeLogout = undefined; });
       return activeLogout;
     },
-    async revokeSessionAsync(): Promise<boolean> {
+    async revokeSessionAsync(): Promise<void> {
       // Only a newer login makes the logout unnecessary. A refresh can also end the session while this one waits.
       const login = loginNumber;
       LocalStore.remove(keys.token);
       // a refresh which is still running would leave a new token active
-      return withSessionLock(async () => {
+      await withSessionLock(async () => {
         if (login !== loginNumber) {
-          return true;
+          return;
         }
-        const isRevoked = await revokeTokenAsync() || await revokeTokenAsync();
+        const isRevoked = await revokeTokenAsync();
         if (login === loginNumber) {
           // the refresh could have stored a new token in the meantime
           LocalStore.remove(keys.token);
           this.endSession();
+          this.isRevokeFailed = !isRevoked;
         }
-        return isRevoked;
       }, maxLogoutWaitMs);
     },
     async loadPermissionsAsync() {
@@ -263,6 +268,8 @@ export interface Session {
   lastUrl?: string;
   year: number;
   darkMode: boolean;
+  /** the session is over in this browser, but can still be active on the server */
+  isRevokeFailed: boolean;
 }
 
 export interface SessionUser {

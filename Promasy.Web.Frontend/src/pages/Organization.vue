@@ -110,6 +110,7 @@ import {PermissionTag} from "@/constants/PermissionTag";
 import permissionsService, {PermissionParams} from "@/services/permissions-service";
 import ErrorWrap from "@/components/ErrorWrap.vue";
 import OrganizationApi, { Organization, UpdateOrganizationRequest } from "@/services/api/organizations";
+import openErrorPageAsync from "@/utils/error-page-utils";
 import processError from "@/utils/error-response-utils";
 import { SelectItem } from "@/utils/fetch-utils";
 import { useToast } from "primevue/usetoast";
@@ -170,7 +171,7 @@ onMounted(async () => {
     model.value = response.data!;
     loading.value = false;
   } else {
-    await Router.push({ name: "NotFound" });
+    await openErrorPageAsync(response);
   }
 });
 

@@ -110,6 +110,7 @@
 
 <script lang="ts" setup>
 import { email, maxLength, minLength, numeric, required, requiredIf, sameAs } from "@/i18n/validators";
+import openErrorPageAsync, { type FailedResponse } from "@/utils/error-page-utils";
 import processError from "@/utils/error-response-utils";
 import { SelectItem } from "@/utils/fetch-utils";
 import useVuelidate from "@vuelidate/core";
@@ -175,6 +176,7 @@ const v$ = useVuelidate(rules, model, { $lazy: true });
 onMounted(async () => {
   loading.value = true;
   let loaded = false;
+  let failedResponse: FailedResponse | undefined;
   if (route.path.endsWith("new")) {
     header.value = t("createEmployee");
     model.value = getDefaultModel();
@@ -186,6 +188,8 @@ onMounted(async () => {
     if (response.success) {
       model.value = mapToModel(response.data!);
       loaded = true;
+    } else {
+      failedResponse = response;
     }
   }
   if (loaded) {
@@ -193,7 +197,7 @@ onMounted(async () => {
     subDepartments.value = [ { text: model.value.subDepartment, value: model.value.subDepartmentId } ];
     loading.value = false;
   } else {
-    await Router.push({ name: "NotFound" });
+    await openErrorPageAsync(failedResponse);
   }
 });
 

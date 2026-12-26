@@ -115,6 +115,7 @@
 </template>
 
 <script lang="ts" setup>
+import openErrorPageAsync from "@/utils/error-page-utils";
 import processError from "@/utils/error-response-utils";
 import { SelectItem } from "@/utils/fetch-utils";
 import { capitalize } from "@/utils/string-utils";
@@ -190,7 +191,7 @@ async function initAsync() {
     await getDataAsync();
     return;
   } else {
-    await Router.push({ name: "NotFound" });
+    await openErrorPageAsync(response);
   }
 }
 

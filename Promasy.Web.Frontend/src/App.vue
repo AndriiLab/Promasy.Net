@@ -3,15 +3,19 @@
   <router-view v-if="isSessionReady"></router-view>
   <div v-else-if="isRestoreFailed" class="flex flex-col items-center justify-center gap-6 min-h-screen">
     <Message severity="error" :closable="false">{{ t("sessionNotRefreshed") }}</Message>
-    <Button :label="t('tryAgain')" icon="pi pi-refresh" @click="restoreSessionAsync"></Button>
+    <div class="flex gap-4">
+      <Button :label="t('tryAgain')" icon="pi pi-refresh" @click="restoreSessionAsync"></Button>
+      <Button :label="t('signOut')" icon="pi pi-sign-out" severity="danger" @click="signOutAsync"></Button>
+    </div>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { setPrimeVueLocale } from "@/i18n";
 import { usePrimeVue } from "primevue/config";
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import Toast from "primevue/toast";
+import { useToast } from "primevue/usetoast";
 import { initStores } from "./store";
 import { useSessionStore } from "./store/session";
 import { isTokenExpired } from "./utils/token-utils";
@@ -25,6 +29,7 @@ const sessionStore = useSessionStore();
 const { locale, t } = useI18n();
 const primeVue = usePrimeVue();
 const router = useRouter();
+const toast = useToast();
 // pages read the permissions while rendering, so they wait until the stored session is restored
 const isSessionReady = ref(false);
 const isRestoreFailed = ref(false);
@@ -32,6 +37,13 @@ const isRestoreFailed = ref(false);
 initLocale();
 initDarkMode();
 onMounted(restoreSessionAsync);
+
+watch(() => sessionStore.isRevokeFailed, (isRevokeFailed) => {
+  if (isRevokeFailed) {
+    // stays until closed, the user has to know about it
+    toast.add({ severity: "warn", summary: t("sessionStillActive"), detail: t("sessionStillActiveDetails") });
+  }
+});
 
 async function restoreSessionAsync() {
   isRestoreFailed.value = false;
@@ -41,6 +53,12 @@ async function restoreSessionAsync() {
     // no answer from the server
   }
   isRestoreFailed.value = !isSessionReady.value;
+}
+
+async function signOutAsync() {
+  isRestoreFailed.value = false;
+  await router.push({ name: "Logout" });
+  isSessionReady.value = true;
 }
 
 function initDarkMode() {
@@ -74,8 +92,21 @@ function initLocale() {
  */
 async function initUserAsync(): Promise<boolean> {
   const token = LocalStore.get(keys.token);
+  if (!token && sessionStore.user) {
+    // the user has signed out in another tab before the retry
+    sessionStore.endSession();
+    await router.push({ name: "Login" });
+  }
   if (token) {
-    sessionStore.loginWithToken(token);
+    try {
+      sessionStore.loginWithToken(token);
+    } catch {
+      // the stored token is damaged or has an old format
+      LocalStore.remove(keys.token);
+      sessionStore.endSession();
+      await router.push({ name: "Login" });
+      return true;
+    }
     if (isTokenExpired(token)) {
       const isRefreshed = await sessionStore.refreshTokenAsync();
       if (!sessionStore.user) {

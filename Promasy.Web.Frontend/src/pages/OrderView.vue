@@ -330,6 +330,7 @@ import UnitsApi from "@/services/api/units";
 import { useSessionStore } from "@/store/session";
 import { formatAsDate } from "@/utils/date-utils";
 import { defaultKekv } from "@/utils/constants";
+import openErrorPageAsync, { type FailedResponse } from "@/utils/error-page-utils";
 import processError from "@/utils/error-response-utils";
 import { SelectItem } from "@/utils/fetch-utils";
 import { DataTablePageEvent } from "primevue/datatable";
@@ -443,6 +444,7 @@ const v$ = useVuelidate(rules, model, { $lazy: true });
 onMounted(async () => {
   loading.value = true;
   let loaded = false;
+  let failedResponse: FailedResponse | undefined;
   if (route.path.endsWith("new")) {
     header.value = t("createOrder");
     model.value = getDefaultModel();
@@ -466,13 +468,15 @@ onMounted(async () => {
       setSupplier(data.supplier);
       setReason(data.reason);
       loaded = true;
+    } else {
+      failedResponse = response;
     }
   }
   if (loaded) {
     loading.value = false;
     initializing.value = false;
   } else {
-    await Router.push({ name: "NotFound" });
+    await openErrorPageAsync(failedResponse);
   }
 });
 

@@ -125,6 +125,7 @@ import {PermissionAction} from "@/constants/PermissionActionEnum";
 import {PermissionTag} from "@/constants/PermissionTag";
 import permissionsService, {PermissionParams} from "@/services/permissions-service";
 import { useSessionStore } from "@/store/session";
+import openErrorPageAsync, { type FailedResponse } from "@/utils/error-page-utils";
 import processError from "@/utils/error-response-utils";
 import { SelectItem } from "@/utils/fetch-utils";
 import { ref, reactive, onMounted, computed, watch } from "vue";
@@ -193,6 +194,7 @@ watch(subDepartmentId, async () => await debouncedSetPathAsync());
 
 async function initAsync() {
   let isSuccess = true;
+  failedResponse = undefined;
   isLoading.value = true;
   const selectedDepartmentId = parseInt(route.params.departmentId?.toString());
   if (!isNaN(selectedDepartmentId)) {
@@ -206,7 +208,7 @@ async function initAsync() {
   if (isSuccess) {
     await getDataAsync();
   } else {
-    await Router.push({ name: "NotFound" });
+    await openErrorPageAsync(failedResponse);
   }
 }
 
@@ -230,11 +232,16 @@ async function setPathAsync() {
   await Router.push(location);
 }
 
+// the last response which prevents the page from loading
+let failedResponse: FailedResponse | undefined;
+
 async function setDepartmentAsync(id: number) {
   const response = await DepartmentsApi.getById(id, user!.organizationId);
   if (response.success) {
     departments.value = [ { text: response.data!.name, value: response.data!.id } ];
     departmentId.value = response.data!.id;
+  } else {
+    failedResponse = response;
   }
   return response.success;
 }
@@ -244,6 +251,8 @@ async function setSubDepartmentAsync(id: number) {
   if (response.success) {
     subDepartments.value = [ { text: response.data!.name, value: response.data!.id } ];
     subDepartmentId.value = response.data!.id;
+  } else {
+    failedResponse = response;
   }
   return response.success;
 }
