@@ -197,15 +197,16 @@ internal class FinanceSubDepartmentsRepository : IFinanceSubDepartmentRules, IFi
                 return;
             }
 
-            await _database.Orders
-                .Where(o => entities.Select(e => e.Id).Contains(o.FinanceSubDepartmentId))
+            // statuses go first: they are found through orders, which are filtered out once deleted
+            await _database.OrderStatuses
+                .Where(s => entities.Select(e => e.Id).Contains(s.Order.FinanceSubDepartmentId))
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(e => e.Deleted, true)
                     .SetProperty(e => e.ModifiedDate, DateTime.UtcNow)
                     .SetProperty(e => e.ModifierId, _userContext.GetId()));
 
-            await _database.OrderStatuses
-                .Where(s => entities.Select(e => e.Id).Contains(s.Order.FinanceSubDepartmentId))
+            await _database.Orders
+                .Where(o => entities.Select(e => e.Id).Contains(o.FinanceSubDepartmentId))
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(e => e.Deleted, true)
                     .SetProperty(e => e.ModifiedDate, DateTime.UtcNow)
@@ -219,6 +220,7 @@ internal class FinanceSubDepartmentsRepository : IFinanceSubDepartmentRules, IFi
         catch (Exception)
         {
             await trx.RollbackAsync();
+            throw;
         }
     }
 

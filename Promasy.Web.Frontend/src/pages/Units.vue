@@ -267,9 +267,7 @@ async function saveAsync() {
     toast.add({ severity: "success", summary: t("toast.success"), life: 3000 });
     return;
   }
-  if (response.error?.errors) {
-    externalErrors.value = response.error.errors;
-  }
+  processError(response.error, (errs) => { externalErrors.value = errs });
 }
 
 async function deleteItemAsync() {

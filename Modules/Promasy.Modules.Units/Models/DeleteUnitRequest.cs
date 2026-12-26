@@ -22,6 +22,6 @@ internal class DeleteUnitRequestValidator  : AbstractPermissionsValidator<Delete
         RuleFor(x => x.Id)
             .MustAsync(async (i, ct) => await rules.IsUsedAsync(i, ct) == false)
             .WithMessage(localizer["Unit already associated with order"])
-            .WithErrorCode(StatusCodes.Status409Conflict.ToString()); // TODO: implement support of error codes
+            .WithErrorCode(StatusCodes.Status409Conflict.ToString());
     }
 }

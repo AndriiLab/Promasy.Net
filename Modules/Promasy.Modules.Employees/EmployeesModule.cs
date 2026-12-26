@@ -94,8 +94,14 @@ public class EmployeesModule : IModule
             .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
                 
         app.MapPost($"{RoutePrefix}/{{id:int}}/change-password",
-                async ([AsParameters] PasswordChangeRequest request, IAuthService authService) =>
+                async ([FromBody] PasswordChangeRequest request, [FromRoute] int id, [FromServices] IAuthService authService,
+            [FromServices] IStringLocalizer<SharedResource> localizer) =>
                 {
+                    if (request.Id != id)
+                    {
+                        throw new ApiException(localizer["Incorrect Id"]);
+                    }
+
                     await authService.SetEmployeePasswordAsync(request.Id, request.Password);
 
                     return TypedResults.Accepted($"{RoutePrefix}/{request.Id}");

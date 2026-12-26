@@ -591,7 +591,7 @@ async function createOrdersRequestAsync() {
   request.signEmployees[RoleEnum.SecretaryOfTenderCommittee] = exportPdfModel.value.secretaryOfTenderCommittee!.id;
   const response = await OrdersApi.exportAsPdf(request);
   if(!response.success) {
-      externalErrors.value = response.error!.errors!;
+      processError(response.error, (errs) => { externalErrors.value = errs });
       return;
   }
   selectedItems.value = [];

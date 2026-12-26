@@ -159,6 +159,14 @@ internal class FinanceSourcesRepository : IFinanceSourceRules, IFinanceSourcesRe
                 return;
             }
 
+            // statuses go first: they are found through orders, which are filtered out once deleted
+            await _database.OrderStatuses
+                .Where(s => s.Order.FinanceSubDepartment.FinanceSourceId == entity.Id)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(e => e.Deleted, true)
+                    .SetProperty(e => e.ModifiedDate, DateTime.UtcNow)
+                    .SetProperty(e => e.ModifierId, _userContext.GetId()));
+
             await _database.Orders
                 .Where(o => o.FinanceSubDepartment.FinanceSourceId == id)
                 .ExecuteUpdateAsync(s => s
@@ -172,13 +180,6 @@ internal class FinanceSourcesRepository : IFinanceSourceRules, IFinanceSourcesRe
                     .SetProperty(e => e.Deleted, true)
                     .SetProperty(e => e.ModifiedDate, DateTime.UtcNow)
                     .SetProperty(e => e.ModifierId, _userContext.GetId()));
-
-            await _database.OrderStatuses
-                .Where(s => s.Order.FinanceSubDepartment.FinanceSourceId == entity.Id)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(e => e.Deleted, true)
-                    .SetProperty(e => e.ModifiedDate, DateTime.UtcNow)
-                    .SetProperty(e => e.ModifierId, _userContext.GetId()));
             
             _database.FinanceSources.Remove(entity);
             await _database.SaveChangesAsync();
@@ -188,6 +189,7 @@ internal class FinanceSourcesRepository : IFinanceSourceRules, IFinanceSourcesRe
         catch (Exception)
         {
             await trx.RollbackAsync();
+            throw;
         }
     }
 

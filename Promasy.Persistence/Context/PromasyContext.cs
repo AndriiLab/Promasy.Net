@@ -1,4 +1,5 @@
 ﻿using System.Linq;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Promasy.Application.Interfaces;
 using Promasy.Application.Persistence;
@@ -42,9 +43,10 @@ namespace Promasy.Persistence.Context
         
         
 #pragma warning disable CS8618
-        public PromasyContext(DbContextOptions<PromasyContext> options, IUserContext userContext) : base(options)
+        public PromasyContext(DbContextOptions<PromasyContext> options, IUserContext? userContext) : base(options)
         {
-            if (userContext.IsAuthenticated())
+            // there is no user context at design time
+            if (userContext?.IsAuthenticated() == true)
             {
                 this.Filter<Organization>(q => q.Where(o => o.Id == userContext.GetOrganizationId()));
                 this.Filter<IOrganizationAssociated>(q => q.Where(i => i.OrganizationId == userContext.GetOrganizationId()));
@@ -58,7 +60,22 @@ namespace Promasy.Persistence.Context
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(PromasyContext).Assembly);
             modelBuilder.UseIdentityAlwaysColumns();
             ConfigureCustomFunctions(modelBuilder);
+            ConfigureSoftDeleteFilter(modelBuilder);
             modelBuilder.HasDefaultSchema("PromasyCore");
+        }
+
+        private static void ConfigureSoftDeleteFilter(ModelBuilder modelBuilder)
+        {
+            var entityTypes = modelBuilder.Model.GetEntityTypes()
+                .Select(t => t.ClrType)
+                .Where(t => typeof(ISoftDeletable).IsAssignableFrom(t))
+                .ToList();
+            foreach (var entityType in entityTypes)
+            {
+                var entity = Expression.Parameter(entityType, "e");
+                var notDeleted = Expression.Not(Expression.Property(entity, nameof(ISoftDeletable.Deleted)));
+                modelBuilder.Entity(entityType).HasQueryFilter(Expression.Lambda(notDeleted, entity));
+            }
         }
 
         private static void ConfigureCustomFunctions(ModelBuilder modelBuilder)

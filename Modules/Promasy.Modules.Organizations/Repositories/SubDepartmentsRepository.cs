@@ -40,7 +40,7 @@ internal class SubDepartmentsRepository : ISubDepartmentRules, ISubDepartmentsRe
 
     public Task<bool> IsUsedAsync(int id, CancellationToken ct)
     {
-        return _database.SubDepartments.AnyAsync(s => s.DepartmentId == id, ct);
+        return _database.Employees.AnyAsync(e => e.SubDepartmentId == id, ct);
     }
 
     public Task<PagedResponse<SubDepartmentDto>> GetPagedListAsync(int departmentId, PagedRequest request)

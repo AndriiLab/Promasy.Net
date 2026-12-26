@@ -1,7 +1,9 @@
 ﻿using System.Security;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Promasy.Core.Exceptions;
 using Promasy.Domain.Employees;
 using Promasy.Modules.Core.OpenApi;
 using Promasy.Modules.Core.Validation;
@@ -33,6 +35,9 @@ public static class PermissionExtensions
             string tag, string summary, PermissionAction action, params (RoleName Role, PermissionCondition Condition)[] roleConditions)
             where TModel : IRequestWithPermissionValidation
         {
+            if (!app.Services.GetRequiredService<IServiceProviderIsService>().IsService(typeof(IValidator<TModel>)))
+                throw new ServiceException($"Validator for {typeof(TModel).Name} is not registered ({tag}/{action})");
+
             var permissionsService = app.Services.GetRequiredService<IPermissionsServiceBuilder>();
             var list = roleConditions;
             if(list.Length < 1)
