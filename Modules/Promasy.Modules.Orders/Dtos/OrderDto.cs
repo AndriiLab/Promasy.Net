@@ -13,7 +13,7 @@ public record OrderDto(int Id, string Description, string? CatNum,
     : EntityDto(Id, EditorId, Editor, EditedDate);
 
 public record OrderShortDto(int Id, string Description, decimal Total, int Status,
-        int FinanceId, int SubDepartmentId,
+        int FinanceId, int SubDepartmentId, int DepartmentId,
         int EditorId = default, string Editor = "", DateTime EditedDate = default)
     : EntityDto(Id, EditorId, Editor, EditedDate);
 

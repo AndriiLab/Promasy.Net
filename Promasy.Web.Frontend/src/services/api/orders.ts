@@ -23,7 +23,7 @@ export default {
         [ "order", order ],
         [ "desc", descending ? "true" : undefined ],
         [ "type", type.toString() ],
-        [ "department", subDepartmentId ? undefined : departmentId ? departmentId?.toString() : undefined ],
+        [ "department", departmentId ? departmentId.toString() : undefined ],
         [ "subDepartment", subDepartmentId ? subDepartmentId.toString() : undefined ],
         [ "finance", financeSourceId ? financeSourceId.toString() : undefined ],
         [ "year", !financeSourceId ? year.toString() : undefined ],
@@ -80,6 +80,7 @@ export interface OrderShort {
   status: number;
   financeId: number;
   subDepartmentId: number;
+  departmentId: number;
   editorId: number;
   editor: string;
   editedDate: Date;

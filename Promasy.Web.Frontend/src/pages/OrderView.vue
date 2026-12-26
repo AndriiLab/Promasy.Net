@@ -201,7 +201,7 @@
             <label for="kekv" v-tooltip.bottom="t('kekvFull')">{{ t('kekv') }}</label>
             <div class="p-inputgroup">
               <InputText id="kekv" v-model="model.kekv" :disabled="!isKekvEdit"/>
-              <Button v-if="isCreate ? canAccess(PermissionTag.Order, PermissionAction.Create) : canAccess(PermissionTag.Order, PermissionAction.Update, { userId: model.editorId })"
+              <Button v-if="canSave"
                       icon="pi pi-pencil" class="p-button-outlined " severity="success"
                       v-on:click="isKekvEdit = !isKekvEdit"/>
             </div>
@@ -220,7 +220,7 @@
             <UserChip :user-id="model.editorId!" :user-name="model.editor!"/>
             {{ d(new Date(model.editedDate), 'long') }}
           </div>
-          <Button v-if="isCreate ? canAccess(PermissionTag.Order, PermissionAction.Create) : canAccess(PermissionTag.Order, PermissionAction.Update, { userId: model.editorId })"
+          <Button v-if="canSave"
                   :label="t('save')" icon="pi pi-check" class="p-button" @click="saveAsync"/>
         </div>
       </div>
@@ -363,6 +363,13 @@ const isCreate = computed(() => route.path.endsWith("new"));
 function canAccess(tag: string, action: PermissionAction, params: PermissionParams = {}) {
   return permissionsService.canAccess(tag, action, params);
 }
+
+const canSave = computed(() =>
+  canAccess(PermissionTag.Order, isCreate.value ? PermissionAction.Create : PermissionAction.Update, {
+    userId: model.value.editorId,
+    departmentId: model.value.departmentId,
+    subDepartmentId: model.value.subDepartmentId,
+  }));
 
 const header = ref("");
 const suggestionsPanel = ref();

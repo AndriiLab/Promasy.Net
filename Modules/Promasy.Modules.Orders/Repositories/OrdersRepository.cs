@@ -127,6 +127,7 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
                 o => new OrderShortDto(o.Id, o.Description, o.Total,
                     (int) o.Statuses.OrderByDescending(s => s.ModifiedDate ?? s.CreatedDate).Select(s => s.Status).FirstOrDefault(),
                     o.FinanceSubDepartment.FinanceSourceId, o.FinanceSubDepartment.SubDepartmentId,
+                    o.FinanceSubDepartment.SubDepartment.DepartmentId,
                     o.ModifierId ?? o.CreatorId,
                     PromasyDbFunction.GetEmployeeShortName(o.ModifierId ?? o.CreatorId),
                     o.ModifiedDate ?? o.CreatedDate));

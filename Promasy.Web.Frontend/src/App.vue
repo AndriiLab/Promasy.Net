@@ -1,12 +1,12 @@
 <template>
   <Toast/>
-  <router-view></router-view>
+  <router-view v-if="isSessionReady"></router-view>
 </template>
 
 <script lang="ts" setup>
 import { setPrimeVueLocale } from "@/i18n";
 import { usePrimeVue } from "primevue/config";
-import { onMounted } from "vue";
+import { onMounted, ref } from "vue";
 import Toast from "primevue/toast";
 import { initStores } from "./store";
 import { useSessionStore } from "./store/session";
@@ -18,11 +18,17 @@ initStores();
 const sessionStore = useSessionStore();
 const { locale } = useI18n();
 const primeVue = usePrimeVue();
+// pages read the permissions while rendering, so they wait until the stored session is restored
+const isSessionReady = ref(false);
 
 initLocale();
 initDarkMode();
 onMounted(async () => {
-  await initUserAsync();
+  try {
+    await initUserAsync();
+  } finally {
+    isSessionReady.value = true;
+  }
 });
 
 function initDarkMode() {

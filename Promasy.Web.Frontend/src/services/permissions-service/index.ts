@@ -3,6 +3,9 @@ import {PermissionCondition} from "@/constants/PermissionConditionEnum";
 import {useSessionStore} from "@/store/session";
 
 export default {
+  getCondition(tag: string, action: PermissionAction): PermissionCondition {
+    return useSessionStore().permissions[tag]?.[action] ?? PermissionCondition.Forbidden;
+  },
   canAccess(tag: string, action: PermissionAction, params: PermissionParams): boolean {
     const store = useSessionStore();
     const user = store.user;

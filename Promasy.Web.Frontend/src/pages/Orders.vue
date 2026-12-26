@@ -6,11 +6,11 @@
                 <Toolbar class="mb-4">
                     <template v-slot:start>
                         <div class="my-2">
-                            <router-link v-if="canAccess(PermissionTag.Order, PermissionAction.Create)" :to="{ name: 'OrderNew' }">
+                            <router-link v-if="canAccess(PermissionTag.Order, PermissionAction.Create, userAccessParams)" :to="{ name: 'OrderNew' }">
                                 <Button :label="t('createDialog.addNew')" icon="pi pi-plus"
                                          severity="success" class="mr-2"/>
                             </router-link>
-                            <Button v-if="selectedItems.length && canAccess(PermissionTag.OrderPdf, PermissionAction.Export)" :label="t('print')" icon="pi pi-print"
+                            <Button v-if="selectedItems.length && canAccess(PermissionTag.OrderPdf, PermissionAction.Export, userAccessParams)" :label="t('print')" icon="pi pi-print"
                                     class="p-button-primary mr-2" @click="openExportOrdersDialog"/>
                         </div>
                     </template>
@@ -45,6 +45,7 @@
                                 <DepartmentSelector id="department"
                                                     :default-options="departments"
                                                     v-model="departmentId"
+                                                    :disabled="isDepartmentLocked"
                                                     :include-empty="true"
                                                     class="w-23rem">
                                 </DepartmentSelector>
@@ -107,13 +108,13 @@
                     </Column>
                     <Column headerStyle="min-width:10rem;">
                         <template #body="slotProps">
-                            <router-link v-if="canAccess(PermissionTag.Order, PermissionAction.Update, { userId: slotProps.data.editorId })"
+                            <router-link v-if="canAccess(PermissionTag.Order, PermissionAction.Update, getOrderAccessParams(slotProps.data))"
                                          icon="pi pi-pencil" class="p-button-rounded mr-2" severity="success"
                                          :to="{ name: 'OrderView', params: { orderId: slotProps.data.id }}">
                                 <Button v-tooltip.left="t('edit')" icon="pi pi-pencil"
                                         class="p-button-rounded mr-2" severity="success"/>
                             </router-link>
-                            <Button v-if="canAccess(PermissionTag.Order, PermissionAction.Delete, { userId: slotProps.data.editorId })"
+                            <Button v-if="canAccess(PermissionTag.Order, PermissionAction.Delete, getOrderAccessParams(slotProps.data))"
                                     v-tooltip.left="t('delete')" icon="pi pi-trash"
                                     class="p-button-rounded mt-2" severity="warning"
                                     @click="confirmDelete(slotProps.data)"/>
@@ -284,6 +285,7 @@ import { minLength, required } from "@/i18n/validators";
 import {getOrderTypesAsSelectItems} from "@/constants/OrderTypeEnum";
 import {getOrderStatusesAsSelectItems} from "@/constants/OrderStatusEnum";
 import {PermissionAction} from "@/constants/PermissionActionEnum";
+import {PermissionCondition} from "@/constants/PermissionConditionEnum";
 import {PermissionTag} from "@/constants/PermissionTag";
 import permissionsService, {PermissionParams} from "@/services/permissions-service";
 
@@ -296,6 +298,19 @@ const sessionStore = useSessionStore();
 function canAccess(tag: string, action: PermissionAction, params: PermissionParams = {}) {
   return permissionsService.canAccess(tag, action, params);
 }
+
+const userAccessParams = computed<PermissionParams>(() => ({
+  departmentId: sessionStore.user?.departmentId,
+  subDepartmentId: sessionStore.user?.subDepartmentId,
+}));
+
+function getOrderAccessParams(order: OrderShort): PermissionParams {
+  return { userId: order.editorId, departmentId: order.departmentId, subDepartmentId: order.subDepartmentId };
+}
+
+// such users can list only the orders of their own department
+const isDepartmentLocked = computed(() =>
+  permissionsService.getCondition(PermissionTag.Order, PermissionAction.List) === PermissionCondition.SameDepartment);
 const roles = ref(getRolesAsSelectItems());
 const toast = useToast();
 const items = ref([] as OrderShort[]);
@@ -372,11 +387,15 @@ async function initAsync() {
     isSuccess = false;
   }
   const selectedDepartmentId = parseInt(route.params.departmentId?.toString());
-  if (!isNaN(selectedDepartmentId) && isSuccess) {
+  if (isDepartmentLocked.value) {
+    const user = sessionStore.user!;
+    departments.value = [ { text: user.department, value: user.departmentId } ];
+    departmentId.value = user.departmentId;
+  } else if (!isNaN(selectedDepartmentId) && isSuccess) {
     isSuccess = await setDepartmentAsync(selectedDepartmentId);
   }
   const selectedSubDepartmentId = parseInt(route.params.subDepartmentId?.toString());
-  if (!isNaN(selectedDepartmentId) && !isNaN(selectedSubDepartmentId) && isSuccess) {
+  if ((isDepartmentLocked.value || !isNaN(selectedDepartmentId)) && !isNaN(selectedSubDepartmentId) && isSuccess) {
     isSuccess = await setSubDepartmentAsync(selectedSubDepartmentId);
   }
   const selectedFinanceSourceId = parseInt(route.params.financeId?.toString());
@@ -416,7 +435,7 @@ async function setSubDepartmentAsync(id: number) {
 
 async function setFinanceSourceAsync(id: number) {
   const response = await FinanceSourcesApi.getById(id);
-  if (response) {
+  if (response.success) {
     financeSources.value = [ { text: response.data!.number, value: response.data!.id } ];
     financeSourceId.value = response.data!.id;
     const fsYear = parseInt(response.data!.start.toString().substring(0, 4));

@@ -18,7 +18,7 @@
         <DataTable ref="dt" :value="items" :lazy="true" :paginator="true"
                    :rows="tableData.offset" :totalRecords="tableData.total" :loading="isLoading"
                    @page="onPageAsync($event)" @sort="onSortAsync($event)"
-                   v-model:selection="selectedItems" :selectionMode="canAccess(PermissionAction.Merge, {}) ? 'multiple' : 'single'" dataKey="id"
+                   v-model:selection="selectedItems" :selectionMode="canAccess(PermissionAction.Merge, {}) ? 'multiple' : undefined" dataKey="id"
                    paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
                    :rowsPerPageOptions="[10,50,100]"
                    :currentPageReportTemplate="t('table.paginationFooter', { itemName: t('suppliers') })"
