@@ -36,7 +36,8 @@ const userInfoConfig = {
 } as UserInfoSectionConfig;
 
 const props = defineProps<{
-  userName: string,
+  // empty when the editor is unknown, e.g. for seeded records
+  userName?: string | null,
   userId: number
 }>();
 
@@ -55,7 +56,10 @@ watch(() => props.userId, (val) => {
   color.value = pair.foregroundColor
 });
 
-function getInitials(name: string) {
+function getInitials(name?: string | null) {
+  if (!name) {
+    return "?";
+  }
   {
     const arr = name.split(' ');
     if (arr.length < 2) {
