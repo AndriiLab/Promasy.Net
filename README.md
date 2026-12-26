@@ -75,6 +75,12 @@ Swagger is available on `https://localhost:5001/swagger` (only in the Developmen
 To build everything, run `dotnet build Promasy.slnx` in the root and `npm run build` in `Promasy.Web.Frontend`. The
 frontend build also checks the types. There are no automated tests yet.
 
+## Migration from the original ProMaSy
+
+`Migration/migration.sql` moves the data from the database of the desktop application. It needs a new database without the
+seeded organization (`DefaultOrganizationSeed:EnableSeedDefaults` set to `false`) and the original `promasy` schema restored
+into it. The steps are at the top of the script.
+
 ## Reverse proxy
 
 The API takes the address and the scheme of the client from the `X-Forwarded-For` and `X-Forwarded-Proto` headers, but
