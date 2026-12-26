@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.OpenApi;
 using Promasy.Core.Constants;
@@ -97,6 +98,22 @@ try
 
     builder.Services.AddCors();
 
+    // Only loopback proxies are trusted unless others are configured
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        var section = builder.Configuration.GetSection("ForwardedHeaders");
+        foreach (var proxy in section.GetSection("KnownProxies").Get<string[]>() ?? [])
+        {
+            options.KnownProxies.Add(System.Net.IPAddress.Parse(proxy));
+        }
+
+        foreach (var network in section.GetSection("KnownNetworks").Get<string[]>() ?? [])
+        {
+            options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+        }
+    });
+
     // Supported localization cultures
     builder.Services.Configure<RequestLocalizationOptions>(options =>
     {
@@ -106,6 +123,9 @@ try
     });
 
     var app = builder.Build();
+
+    // must be the first one, the others need the scheme and the address of the client
+    app.UseForwardedHeaders();
 
     app.UseSerilogRequestLogging();
 

@@ -4,12 +4,15 @@ namespace Promasy.Modules.Core.Extensions;
 
 public static class HttpContextExtensions
 {
-    private const string ForwarderFor = "X-Forwarded-For";
-
+    /// <summary>
+    /// Address of the client. Behind a trusted proxy it is set by the forwarded headers middleware,
+    /// the X-Forwarded-For header must not be read directly because anyone can send it.
+    /// </summary>
     public static string? GetIpAddress(this HttpContext ctx)
     {
-        return ctx.Request.Headers.TryGetValue(ForwarderFor, out var ip) 
-            ? ip
-            : ctx.Connection.RemoteIpAddress?.MapToIPv4().ToString();
+        var ip = ctx.Connection.RemoteIpAddress;
+        return ip is { IsIPv4MappedToIPv6: true }
+            ? ip.MapToIPv4().ToString()
+            : ip?.ToString();
     }
 }

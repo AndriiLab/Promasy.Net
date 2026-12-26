@@ -8,23 +8,27 @@ internal static class RefreshTokenCookieHelper
     
     public static void SetCookie(HttpResponse response, string token, DateTime refreshExpiryTime)
     {
-        var cookieOptions = new CookieOptions
-        {
-            HttpOnly = true,
-            // the cookie alone is enough to refresh and revoke, so other sites must not be able to send it
-            SameSite = SameSiteMode.Strict,
-            Expires = refreshExpiryTime
-        };
+        var cookieOptions = CreateOptions();
+        cookieOptions.Expires = refreshExpiryTime;
         response.Cookies.Append(RefreshTokenCookieKey, token, cookieOptions);
     }
 
     public static void DeleteCookie(HttpResponse response)
     {
-        response.Cookies.Delete(RefreshTokenCookieKey, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict });
+        response.Cookies.Delete(RefreshTokenCookieKey, CreateOptions());
     }
 
     public static string? GetFromCookie(HttpRequest request)
     {
         return request.Cookies.TryGetValue(RefreshTokenCookieKey, out var rt) ? rt : null;
     }
+
+    private static CookieOptions CreateOptions() => new()
+    {
+        HttpOnly = true,
+        // not tied to Request.IsHttps: it is false when HTTPS ends at a proxy which is not trusted
+        Secure = true,
+        // the cookie alone is enough to refresh and revoke, so other sites must not be able to send it
+        SameSite = SameSiteMode.Strict
+    };
 }

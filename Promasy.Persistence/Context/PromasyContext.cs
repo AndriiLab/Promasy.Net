@@ -50,6 +50,9 @@ namespace Promasy.Persistence.Context
             {
                 this.Filter<Organization>(q => q.Where(o => o.Id == userContext.GetOrganizationId()));
                 this.Filter<IOrganizationAssociated>(q => q.Where(i => i.OrganizationId == userContext.GetOrganizationId()));
+                // these have no OrganizationId of their own; a sub-department can be deleted while its budget remains, a source can not
+                this.Filter<FinanceSubDepartment>(q => q.Where(f => f.FinanceSource.OrganizationId == userContext.GetOrganizationId()));
+                this.Filter<FinanceSubDepartmentsView>(q => q.Where(f => f.FinanceSource.OrganizationId == userContext.GetOrganizationId()));
             }
         }
 #pragma warning restore CS8618
