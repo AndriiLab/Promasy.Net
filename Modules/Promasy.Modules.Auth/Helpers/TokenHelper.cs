@@ -30,6 +30,8 @@ internal static class TokenHelper
             Subject = new ClaimsIdentity(new[]
             {
                 new Claim("id", employeeId.ToString()),
+                // without it the tokens issued within one second are equal and look like a reused token
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
             }),
             Expires = DateTime.UtcNow.AddMinutes(validityMinutes),
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)

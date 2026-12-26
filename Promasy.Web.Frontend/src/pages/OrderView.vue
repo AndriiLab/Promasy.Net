@@ -4,7 +4,7 @@
   <div v-else class="grid">
     <div class="col-12">
       <div class="card">
-        <div class="p-fluid formgrid grid">
+        <Fluid class="formgrid grid">
           <div class="field col-12">
             <h3>{{ header }}</h3>
           </div>
@@ -36,13 +36,13 @@
           <ErrorWrap :errors="v$.type.$errors" class="field col-12 md:col-6"
                      :external-errors="externalErrors['Type']">
             <label for="type">{{ t('type') }}</label>
-            <Dropdown id="type" v-model="model.type" :options="types"
+            <Select id="type" v-model="model.type" :options="types"
                       optionLabel="text" optionValue="value"/>
           </ErrorWrap>
           <ErrorWrap :errors="v$.financeSubDepartment.$errors" class="field col-12 md:col-6"
                      :external-errors="externalErrors['FinanceSubDepartmentId']">
             <label for="financeSubDepartment">{{ t('financeSource') }}</label>
-            <Dropdown id="financeSubDepartment"
+            <Select id="financeSubDepartment"
                       v-model="model.financeSubDepartment"
                       :options="financeSubDepartments"
                       v-on:before-show="getFinanceSubDepartmentsListAsync"
@@ -57,13 +57,13 @@
                      :external-errors="externalErrors['ManufacturerId']">
             <label for="manufacturerId">{{ t('manufacturer') }}</label>
             <div class="p-inputgroup">
-              <Dropdown id="manufacturerId" v-model="model.manufacturerId"
+              <Select id="manufacturerId" v-model="model.manufacturerId"
                         :options="manufacturers"
                         v-on:before-show="getManufacturersAsync"
                         :filter="true"
                         optionLabel="text" optionValue="value" :loading="loading"/>
-              <router-link :to="{ name: 'CreateManufacturer'}" target="_blank">
-                <Button icon="pi pi-plus" class="p-button-outlined p-button-success"
+              <router-link v-if="canAccess(PermissionTag.Manufacturer, PermissionAction.Create)" :to="{ name: 'CreateManufacturer'}" target="_blank">
+                <Button icon="pi pi-plus" class="p-button-outlined" severity="success"
                         v-tooltip.bottom="t('createDialog.addNew')"/>
               </router-link>
             </div>
@@ -106,7 +106,7 @@
               <InputText id="cpv"
                          :modelValue="getCpvLabel(model.cpv)"
                          disabled/>
-              <Button icon="pi pi-search" class="p-button-outlined p-button-info" @click="selectCpvDialog = true"/>
+              <Button icon="pi pi-search" class="p-button-outlined " severity="info" @click="selectCpvDialog = true"/>
             </div>
           </ErrorWrap>
 
@@ -117,13 +117,13 @@
                      :external-errors="externalErrors['SupplierId']">
             <label for="supplierId">{{ t('supplierName') }}</label>
             <div class="p-inputgroup">
-              <Dropdown id="supplierId" v-model="model.supplierId"
+              <Select id="supplierId" v-model="model.supplierId"
                         :options="suppliers"
                         v-on:before-show="getSuppliersAsync"
                         :filter="true"
                         optionLabel="text" optionValue="value" :loading="loading"/>
-              <router-link :to="{ name: 'CreateSupplier'}" target="_blank">
-                <Button icon="pi pi-plus" class="p-button-outlined p-button-success"
+              <router-link v-if="canAccess(PermissionTag.Supplier, PermissionAction.Create)" :to="{ name: 'CreateSupplier'}" target="_blank">
+                <Button icon="pi pi-plus" class="p-button-outlined " severity="success"
                         v-tooltip.bottom="t('createDialog.addNew')"/>
               </router-link>
             </div>
@@ -132,15 +132,15 @@
                      :external-errors="externalErrors['ReasonId']">
             <label for="reasonId">{{ t('reasonForSupplierChoice') }}</label>
             <div class="p-inputgroup">
-              <Dropdown id="reasonId" v-model="model.reasonId"
+              <Select id="reasonId" v-model="model.reasonId"
                         :options="reasons"
                         v-on:before-show="getReasonsForSupplierChoiceAsync"
                         :filter="true"
                         :disabled="!isSupplierSelected"
                         :placeholder="isSupplierSelected ? '' : t('selectSupplierFirst')"
                         optionLabel="text" optionValue="value" :loading="loading"/>
-              <router-link :to="{ name: 'CreateReasonForSupplierChoice'}" target="_blank">
-                <Button icon="pi pi-plus" class="p-button-outlined p-button-success"
+              <router-link v-if="canAccess(PermissionTag.ReasonForSupplierChoice, PermissionAction.Create)" :to="{ name: 'CreateReasonForSupplierChoice'}" target="_blank">
+                <Button icon="pi pi-plus" class="p-button-outlined " severity="success"
                         v-tooltip.bottom="t('createDialog.addNew')"/>
               </router-link>
             </div>
@@ -164,19 +164,19 @@
           <ErrorWrap class="field col-12 md:col-3" :errors="v$.amount.$errors"
                      :external-errors="externalErrors['Amount']">
             <label for="amount">{{ t('amount') }}</label>
-            <InputText id="onePrice" v-model.number="model.amount" min="0" step="1"/>
+            <InputText id="onePrice" v-model.number="amount" min="0" step="1"/>
           </ErrorWrap>
           <ErrorWrap :errors="v$.unitId.$errors" class="field col-12 md:col-3"
                      :external-errors="externalErrors['UnitId']">
             <label for="unitId">{{ t('units') }}</label>
             <div class="p-inputgroup">
-              <Dropdown id="unitId" v-model="model.unitId"
+              <Select id="unitId" v-model="model.unitId"
                         :options="units"
                         v-on:before-show="getUnitsAsync"
                         :filter="true"
                         optionLabel="text" optionValue="value" :loading="loading"/>
-              <router-link :to="{ name: 'CreateUnit'}" target="_blank">
-                <Button icon="pi pi-plus" class="p-button-outlined p-button-success"
+              <router-link v-if="canAccess(PermissionTag.Unit, PermissionAction.Create)" :to="{ name: 'CreateUnit'}" target="_blank">
+                <Button icon="pi pi-plus" class="p-button-outlined " severity="success"
                         v-tooltip.bottom="t('createDialog.addNew')"/>
               </router-link>
             </div>
@@ -194,14 +194,15 @@
           <ErrorWrap :errors="v$.procurementStartDate.$errors" class="field col-12 md:col-6"
                      :external-errors="externalErrors['ProcurementStartDate']">
             <label for="procurementStartDate">{{ t('procurementStartDate') }}</label>
-            <Calendar id="procurementStartDate" v-model="model.procurementStartDate"></Calendar>
+            <DatePicker id="procurementStartDate" v-model="model.procurementStartDate"></DatePicker>
           </ErrorWrap>
           <ErrorWrap class="field col-12 md:col-6" :errors="v$.kekv.$errors"
                      :external-errors="externalErrors['Kekv']">
             <label for="kekv" v-tooltip.bottom="t('kekvFull')">{{ t('kekv') }}</label>
             <div class="p-inputgroup">
               <InputText id="kekv" v-model="model.kekv" :disabled="!isKekvEdit"/>
-              <Button icon="pi pi-pencil" class="p-button-outlined p-button-success"
+              <Button v-if="canSave"
+                      icon="pi pi-pencil" class="p-button-outlined " severity="success"
                       v-on:click="isKekvEdit = !isKekvEdit"/>
             </div>
           </ErrorWrap>
@@ -212,14 +213,15 @@
               }}
             </Message>
           </div>
-        </div>
+        </Fluid>
 
         <div class="flex justify-content-between flex-wrap mt-5">
           <div v-if="model.editedDate">{{ t('lastEdit') }}:
-            <UserChip :user-id="model.editorId" :user-name="model.editor"/>
+            <UserChip :user-id="model.editorId!" :user-name="model.editor!"/>
             {{ d(new Date(model.editedDate), 'long') }}
           </div>
-          <Button :label="t('save')" icon="pi pi-check" class="p-button" @click="saveAsync"/>
+          <Button v-if="canSave"
+                  :label="t('save')" icon="pi pi-check" class="p-button" @click="saveAsync"/>
         </div>
       </div>
     </div>
@@ -230,10 +232,10 @@
       </template>
     </Dialog>
 
-    <OverlayPanel ref="suggestionsPanel" appendTo="body" :showCloseIcon="true" id="suggestions_panel"
-                  style="width: 800px" :breakpoints="{'960px': '75vw'}">
+    <Popover ref="suggestionsPanel" appendTo="body" id="suggestions_panel"
+                  style="width: 800px">
       <DataTable v-if="selectedSuggestions" :value="selectedSuggestions.items" :lazy="true" :paginator="true"
-                 class="p-datatable-sm"
+                 size="small"
                  :rows="selectedSuggestions.offset" :totalRecords="selectedSuggestions.total"
                  @page="onSuggestionsPageAsync($event)"
                  paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport"
@@ -260,7 +262,7 @@
                             @selected="model.description = slotProps.data.description">
             </CopyFieldInput>
             <CopyFieldInput class="field col-12" label="CPV" :text="getCpvLabel(slotProps.data.cpv)"
-                            :enabled="model.cpv.code !== slotProps.data.cpv.code"
+                            :enabled="model.cpv?.code !== slotProps.data.cpv.code"
                             @selected="model.cpv = slotProps.data.cpv">
             </CopyFieldInput>
             <CopyFieldInput class="field col-12 md:col-6" :label="t('manufacturer')"
@@ -306,7 +308,7 @@
           </div>
         </template>
       </DataTable>
-    </OverlayPanel>
+    </Popover>
 
   </div>
 </template>
@@ -328,6 +330,7 @@ import UnitsApi from "@/services/api/units";
 import { useSessionStore } from "@/store/session";
 import { formatAsDate } from "@/utils/date-utils";
 import { defaultKekv } from "@/utils/constants";
+import openErrorPageAsync, { type FailedResponse } from "@/utils/error-page-utils";
 import processError from "@/utils/error-response-utils";
 import { SelectItem } from "@/utils/fetch-utils";
 import { DataTablePageEvent } from "primevue/datatable";
@@ -346,6 +349,9 @@ import CpvSelector from "@/components/CpvSelector.vue";
 import CopyFieldInput from "@/components/CopyFieldInput.vue";
 import UserChip from "@/components/UserChip.vue";
 import {getOrderTypesAsSelectItems, OrderTypeEnum} from "@/constants/OrderTypeEnum";
+import {PermissionAction} from "@/constants/PermissionActionEnum";
+import {PermissionTag} from "@/constants/PermissionTag";
+import permissionsService, {PermissionParams} from "@/services/permissions-service";
 
 const { t, d } = useI18n({ useScope: "local" });
 const Router = useRouter();
@@ -353,12 +359,26 @@ const route = useRoute();
 const session = useSessionStore();
 const user = session.user!;
 
+const isCreate = computed(() => route.path.endsWith("new"));
+
+function canAccess(tag: string, action: PermissionAction, params: PermissionParams = {}) {
+  return permissionsService.canAccess(tag, action, params);
+}
+
+const canSave = computed(() =>
+  canAccess(PermissionTag.Order, isCreate.value ? PermissionAction.Create : PermissionAction.Update, {
+    userId: model.value.editorId,
+    creatorId: model.value.creatorId,
+    departmentId: model.value.departmentId,
+    subDepartmentId: model.value.subDepartmentId,
+  }));
+
 const header = ref("");
 const suggestionsPanel = ref();
 const loading = ref(false);
 const initializing = ref(true);
 const selectCpvDialog = ref(false);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const model = ref(getDefaultModel());
 const departments = ref([] as SelectItem<number>[]);
 const subDepartments = ref([] as SelectItem<number>[]);
@@ -410,6 +430,11 @@ const rules = computed(() => {
 });
 const isManufacturerSelected = computed(() => !!model.value.manufacturerId && model.value.manufacturerId > 0);
 const isSupplierSelected = computed(() => !!model.value.supplierId && model.value.supplierId > 0);
+// InputText is typed for strings; the v-model.number modifier passes a number to the setter
+const amount = computed({
+  get: () => String(model.value.amount),
+  set: (value) => { model.value.amount = value as unknown as number; },
+});
 const total = computed(() => {
   const t = model.value.amount * model.value.onePrice * (model.value.taxIncluded ? 1 : 1.2);
   return t > 0 ? t : 0;
@@ -419,6 +444,7 @@ const v$ = useVuelidate(rules, model, { $lazy: true });
 onMounted(async () => {
   loading.value = true;
   let loaded = false;
+  let failedResponse: FailedResponse | undefined;
   if (route.path.endsWith("new")) {
     header.value = t("createOrder");
     model.value = getDefaultModel();
@@ -442,13 +468,15 @@ onMounted(async () => {
       setSupplier(data.supplier);
       setReason(data.reason);
       loaded = true;
+    } else {
+      failedResponse = response;
     }
   }
   if (loaded) {
     loading.value = false;
     initializing.value = false;
   } else {
-    await Router.push({ name: "NotFound" });
+    await openErrorPageAsync(failedResponse);
   }
 });
 
@@ -520,7 +548,7 @@ async function getFinanceSubDepartmentsListAsync() {
   }
   loading.value = true;
   const response = await FinanceSubDepartmentsApi.getListBySubDepartmentId(
-      model.value.departmentId!, model.value.subDepartmentId, session.year,
+      model.value.departmentId, model.value.subDepartmentId, session.year,
       1, 1000, undefined, undefined, undefined);
   if (response.success) {
     financeSubDepartments.value = response.data!.collection;
@@ -553,7 +581,7 @@ function getUpdateRequest(model: OrderModel) {
 }
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;
@@ -653,6 +681,7 @@ function mapToModel(order: Order): OrderModel {
     editor: order.editor,
     editedDate: order.editedDate,
     editorId: order.editorId,
+    creatorId: order.creatorId,
   } as OrderModel;
 }
 
@@ -750,14 +779,15 @@ interface OrderModel {
   unitId: number | undefined;
   cpv: Cpv | undefined;
   financeSubDepartment: FinanceSubDepartment | undefined;
-  subDepartmentId: number | undefined;
-  departmentId: number | undefined;
+  subDepartmentId: number;
+  departmentId: number;
   manufacturerId: number;
   supplierId: number;
   reasonId: number;
   editor?: string;
   editedDate?: string;
   editorId?: number;
+  creatorId?: number;
 }
 
 interface SuggestionsTablePaging extends TablePagingData {
@@ -867,3 +897,10 @@ interface SuggestionsTablePaging extends TablePagingData {
   background: #edf1f5 !important;
 }
 </style>
+
+
+
+
+
+
+

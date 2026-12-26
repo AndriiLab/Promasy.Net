@@ -13,7 +13,7 @@ namespace Promasy.Persistence.Configurations
 
             builder.Property(b => b.CreatedDate)
                 .HasDefaultValueSql("now()");
-            
+
             Config(builder);
         }
 

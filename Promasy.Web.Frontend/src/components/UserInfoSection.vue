@@ -42,10 +42,14 @@ import {EmptySubDepartmentName} from "@/services/api/sub-departments";
 
 const {t} = useI18n({useScope: "local"});
 const props = defineProps<{
-  user: Employee,
+  user: UserInfo,
   config: UserInfoSectionConfig
 }>()
 
+
+type UserInfo =
+  Pick<Employee, "firstName" | "middleName" | "lastName" | "email" | "roles" | "organization" | "department" | "subDepartment">
+  & Partial<Pick<Employee, "primaryPhone" | "reservePhone">>;
 
 export interface UserInfoSectionConfig {
   name: boolean;

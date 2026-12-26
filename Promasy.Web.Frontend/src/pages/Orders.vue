@@ -1,16 +1,16 @@
 <template>
-    <div class="grid">
-        <div class="col-12">
+    <div class="grid grid-cols-12 gap-8">
+        <div class="col-span-12">
             <div class="card">
 
                 <Toolbar class="mb-4">
                     <template v-slot:start>
                         <div class="my-2">
-                            <router-link :to="{ name: 'OrderNew' }">
+                            <router-link v-if="canAccess(PermissionTag.Order, PermissionAction.Create, userAccessParams)" :to="{ name: 'OrderNew' }">
                                 <Button :label="t('createDialog.addNew')" icon="pi pi-plus"
-                                        class="p-button-success mr-2"/>
+                                         severity="success" class="mr-2"/>
                             </router-link>
-                            <Button v-if="selectedItems.length" :label="t('print')" icon="pi pi-print"
+                            <Button v-if="selectedItems.length && canAccess(PermissionTag.OrderPdf, PermissionAction.Export, userAccessParams)" :label="t('print')" icon="pi pi-print"
                                     class="p-button-primary mr-2" @click="openExportOrdersDialog"/>
                         </div>
                     </template>
@@ -19,25 +19,25 @@
                         <YearSelector id="currentYear" style="width: 100px"
                                       :disabled="financeSourceId > 0"></YearSelector>
                         <label for="financeSource" class="ml-3 mr-2">{{ t("financeSource") }}</label>
-                        <Dropdown id="financeSource" v-model="financeSourceId" :options="financeSources"
+                        <Select id="financeSource" v-model="financeSourceId" :options="financeSources"
                                   v-on:before-show="getFinanceSourceListAsync" class="w-17rem"
                                   optionLabel="text" optionValue="value" :loading="isLoading"/>
                         <label for="type" class="ml-3 mr-2">{{ t("type") }}</label>
-                        <Dropdown id="type" v-model="typeId" :options="types" class="w-11rem"
+                        <Select id="type" v-model="typeId" :options="types" class="w-11rem"
                                   optionLabel="text" optionValue="value"/>
                     </template>
                 </Toolbar>
 
-                <DataTable ref="dt" :value="items" :lazy="true" :paginator="true" class="p-datatable-sm"
+                <DataTable ref="dt" :value="items" :lazy="true" :paginator="true" size="small"
                            :rows="tableData.offset" :totalRecords="tableData.total" :loading="isLoading"
-                           selectionMode="multiple" v-model:selection="selectedItems" dataKey="id"
+                           v-model:selection="selectedItems" selectionMode="multiple" dataKey="id"
                            @page="onPageAsync($event)" @sort="onSortAsync($event)"
                            paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
                            :rowsPerPageOptions="[10,50,100]"
                            :currentPageReportTemplate="t('table.paginationFooter', { itemName: t('orders') })"
                            responsiveLayout="scroll">
                     <template #header>
-                        <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
+                        <div class="flex flex-col md:flex-row md:justify-between md:items-center">
 
                             <h5 class="m-0">{{ t("table.header", { itemName: t("manageOrders") }) }}</h5>
                             <div>
@@ -45,6 +45,7 @@
                                 <DepartmentSelector id="department"
                                                     :default-options="departments"
                                                     v-model="departmentId"
+                                                    :disabled="isDepartmentLocked"
                                                     :include-empty="true"
                                                     class="w-23rem">
                                 </DepartmentSelector>
@@ -107,19 +108,21 @@
                     </Column>
                     <Column headerStyle="min-width:10rem;">
                         <template #body="slotProps">
-                            <router-link icon="pi pi-pencil" class="p-button-rounded p-button-success mr-2"
+                            <router-link v-if="canAccess(PermissionTag.Order, PermissionAction.Update, getOrderAccessParams(slotProps.data))"
+                                         icon="pi pi-pencil" class="p-button-rounded mr-2" severity="success"
                                          :to="{ name: 'OrderView', params: { orderId: slotProps.data.id }}">
                                 <Button v-tooltip.left="t('edit')" icon="pi pi-pencil"
-                                        class="p-button-rounded p-button-success mr-2"/>
+                                        class="p-button-rounded mr-2" severity="success"/>
                             </router-link>
-                            <Button v-tooltip.left="t('delete')" icon="pi pi-trash"
-                                    class="p-button-rounded p-button-warning mt-2"
+                            <Button v-if="canAccess(PermissionTag.Order, PermissionAction.Delete, getOrderAccessParams(slotProps.data))"
+                                    v-tooltip.left="t('delete')" icon="pi pi-trash"
+                                    class="p-button-rounded mt-2" severity="warning"
                                     @click="confirmDelete(slotProps.data)"/>
                         </template>
                     </Column>
                     <template #footer>
-                        <div class="flex justify-content-end">
-                            <span v-if="tableData.leftAmount"
+                        <div class="flex justify-end">
+                            <span v-if="tableData.leftAmount != null"
                                   class="mr-7">{{ t("leftAmount") }}: {{
                                 currency(tableData.leftAmount).format()
                                 }}</span>
@@ -134,9 +137,9 @@
                         err
                         }}
                     </Message>
-                    <div class="flex align-items-center justify-content-center">
+                    <div class="flex items-center justify-center">
                         <i class="pi pi-exclamation-triangle mr-3" style="font-size: 2rem"/>
-                        <span v-if="item">{{ t("deleteDialog.text") }} <b>{{ item.name }}</b>?</span>
+                        <span v-if="item">{{ t("deleteDialog.text") }} <b>{{ item.description }}</b>?</span>
                     </div>
                     <template #footer>
                         <Button :label="t('no')" icon="pi pi-times" class="p-button-text"
@@ -156,8 +159,8 @@
                             getRoleAsText(RoleEnum.Director)
                             }}/{{ getRoleAsText(RoleEnum.DeputyDirector) }}</label>
                         <div class="col">
-                            <Dropdown id="organizationHead"
-                                      class="w-6"
+                            <Select id="organizationHead"
+                                      class="w-full"
                                       v-model="exportPdfModel.organizationHead"
                                       :options="exportPdfModel.organizationHeads"
                                       v-on:before-show="getEmployeesListAsync([RoleEnum.Director, RoleEnum.DeputyDirector], (r) => exportPdfModel.organizationHeads = r)"
@@ -170,8 +173,8 @@
                             getRoleAsText(RoleEnum.ChiefAccountant)
                             }}</label>
                         <div class="col">
-                            <Dropdown id="chiefAccountant"
-                                      class="w-6"
+                            <Select id="chiefAccountant"
+                                      class="w-full"
                                       v-model="exportPdfModel.chiefAccountant"
                                       :options="exportPdfModel.chiefAccountants"
                                       v-on:before-show="getEmployeesListAsync([RoleEnum.ChiefAccountant], (r) => exportPdfModel.chiefAccountants = r)"
@@ -184,8 +187,8 @@
                             getRoleAsText(RoleEnum.ChiefEconomist)
                             }}</label>
                         <div class="col">
-                            <Dropdown id="chiefEconomist"
-                                      class="w-6"
+                            <Select id="chiefEconomist"
+                                      class="w-full"
                                       v-model="exportPdfModel.chiefEconomist"
                                       :options="exportPdfModel.chiefEconomists"
                                       v-on:before-show="getEmployeesListAsync([RoleEnum.ChiefEconomist], (r) => exportPdfModel.chiefEconomists = r)"
@@ -198,8 +201,8 @@
                             getRoleAsText(RoleEnum.SecretaryOfTenderCommittee)
                             }}</label>
                         <div class="col">
-                            <Dropdown id="secretaryOfTenderCommittee"
-                                      class="w-6"
+                            <Select id="secretaryOfTenderCommittee"
+                                      class="w-full"
                                       v-model="exportPdfModel.secretaryOfTenderCommittee"
                                       :options="exportPdfModel.secretaryOfTenderCommittees"
                                       v-on:before-show="getEmployeesListAsync([RoleEnum.SecretaryOfTenderCommittee], (r) => exportPdfModel.secretaryOfTenderCommittees = r)"
@@ -209,8 +212,8 @@
 
                     <ErrorWrap :errors="v$.items.$errors" class="field grid">
 
-                        <DataTable ref="dt-select" :value="selectedItems" class="p-datatable-sm"
-                                   selectionMode="multiple" v-model:selection="exportPdfModel.items"
+                        <DataTable ref="dt-select" :value="selectedItems" size="small"
+                                   v-model:selection="exportPdfModel.items" selectionMode="multiple"
                                    dataKey="id"
                                    responsiveLayout="scroll">
                             <Column selectionMode="multiple" headerStyle="width: 3em"></Column>
@@ -229,7 +232,7 @@
                                 </template>
                             </Column>
                             <template #footer>
-                                <div class="flex justify-content-end">
+                                <div class="flex justify-end">
                             <span>{{
                                 t("total")
                                 }}: {{
@@ -268,12 +271,13 @@ import SubDepartmentsApi from "@/services/api/sub-departments";
 import FilesApi from "@/services/api/files";
 import { useSessionStore } from "@/store/session";
 import currency from "@/utils/currency-utils";
+import openErrorPageAsync, { type FailedResponse } from "@/utils/error-page-utils";
 import processError from "@/utils/error-response-utils";
 import { SelectItem } from "@/utils/fetch-utils";
 import { capitalize } from "@/utils/string-utils";
 import { DataTablePageEvent, DataTableSortEvent } from "primevue/datatable";
 import { useToast } from "primevue/usetoast";
-import { onBeforeMount, reactive, ref, watch, computed } from "vue";
+import { nextTick, onBeforeMount, reactive, ref, watch, computed } from "vue";
 import { debounce } from "vue-debounce";
 import { useI18n } from "vue-i18n";
 import { RouteLocationRaw, useRoute, useRouter } from "vue-router";
@@ -281,17 +285,38 @@ import useVuelidate from "@vuelidate/core";
 import { minLength, required } from "@/i18n/validators";
 import {getOrderTypesAsSelectItems} from "@/constants/OrderTypeEnum";
 import {getOrderStatusesAsSelectItems} from "@/constants/OrderStatusEnum";
+import {PermissionAction} from "@/constants/PermissionActionEnum";
+import {PermissionCondition} from "@/constants/PermissionConditionEnum";
+import {PermissionTag} from "@/constants/PermissionTag";
+import permissionsService, {PermissionParams} from "@/services/permissions-service";
 
 
 const Router = useRouter();
 const route = useRoute();
 const { t, d } = useI18n();
 const sessionStore = useSessionStore();
+
+function canAccess(tag: string, action: PermissionAction, params: PermissionParams = {}) {
+  return permissionsService.canAccess(tag, action, params);
+}
+
+const userAccessParams = computed<PermissionParams>(() => ({
+  departmentId: sessionStore.user?.departmentId,
+  subDepartmentId: sessionStore.user?.subDepartmentId,
+}));
+
+function getOrderAccessParams(order: OrderShort): PermissionParams {
+  return { userId: order.editorId, creatorId: order.creatorId, departmentId: order.departmentId, subDepartmentId: order.subDepartmentId };
+}
+
+// such users can list only the orders of their own department
+const isDepartmentLocked = computed(() =>
+  permissionsService.getCondition(PermissionTag.Order, PermissionAction.List) === PermissionCondition.SameDepartment);
 const roles = ref(getRolesAsSelectItems());
 const toast = useToast();
 const items = ref([] as OrderShort[]);
 const selectedItems = ref([] as OrderShort[]);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const item = ref({} as Order);
 const deleteItemDialog = ref(false);
 const exportOrdersDialog = ref(false);
@@ -357,41 +382,68 @@ async function initAsync() {
     return;
   }
   let isSuccess = true;
+  failedResponse = undefined;
   isLoading.value = true;
   typeId.value = parseInt(route.params.type?.toString());
   if (isNaN(typeId.value) || types.value.every(i => i.value !== typeId.value)) {
     isSuccess = false;
   }
   const selectedDepartmentId = parseInt(route.params.departmentId?.toString());
-  if (!isNaN(selectedDepartmentId) && isSuccess) {
+  if (isDepartmentLocked.value) {
+    const user = sessionStore.user!;
+    departments.value = [ { text: user.department, value: user.departmentId } ];
+    departmentId.value = user.departmentId;
+  } else if (!isNaN(selectedDepartmentId) && isSuccess) {
     isSuccess = await setDepartmentAsync(selectedDepartmentId);
   }
   const selectedSubDepartmentId = parseInt(route.params.subDepartmentId?.toString());
-  if (!isNaN(selectedDepartmentId) && !isNaN(selectedSubDepartmentId) && isSuccess) {
+  if ((isDepartmentLocked.value || !isNaN(selectedDepartmentId)) && !isNaN(selectedSubDepartmentId) && isSuccess) {
     isSuccess = await setSubDepartmentAsync(selectedSubDepartmentId);
   }
   const selectedFinanceSourceId = parseInt(route.params.financeId?.toString());
+  if (!isDepartmentLocked.value && isNaN(selectedDepartmentId) && !isNaN(selectedSubDepartmentId) && !isNaN(selectedFinanceSourceId) && isSuccess) {
+    isSuccess = await setSubDepartmentWithDepartmentAsync(selectedSubDepartmentId);
+  }
   if (!isNaN(selectedFinanceSourceId) && isSuccess) {
     isSuccess = await setFinanceSourceAsync(selectedFinanceSourceId);
   }
   if (isSuccess) {
     await getDataAsync();
   } else {
-    await Router.push({ name: "NotFound" });
+    await openErrorPageAsync(failedResponse);
   }
 }
 
+// filters are set one by one while the page loads, so the path is updated only after that
+let runningInits = 0;
+let isPathOutdated = false;
+
 const debouncedInitAsync =
-  debounce(async () => await initAsync(), 400);
+  debounce(async () => {
+    runningInits++;
+    try {
+      await initAsync();
+    } finally {
+      runningInits--;
+    }
+    if (isPathOutdated) {
+      await setPathAsync();
+    }
+  }, 400);
 
 const debouncedSetPathAsync =
   debounce(async () => await setPathAsync(), 400);
+
+// the last response which prevents the page from loading
+let failedResponse: FailedResponse | undefined;
 
 async function setDepartmentAsync(id: number) {
   const response = await DepartmentsApi.getById(id, sessionStore.user!.organizationId);
   if (response.success) {
     departments.value = [ { text: response.data!.name, value: response.data!.id } ];
     departmentId.value = response.data!.id;
+  } else {
+    failedResponse = response;
   }
   return response.success;
 }
@@ -401,25 +453,57 @@ async function setSubDepartmentAsync(id: number) {
   if (response.success) {
     subDepartments.value = [ { text: response.data!.name, value: response.data!.id } ];
     subDepartmentId.value = response.data!.id;
+  } else {
+    failedResponse = response;
   }
   return response.success;
 }
 
+// this route has no department, so it is taken from the sub-department.
+// The finance sub-department can not be used, it does not exist when there is no budget
+async function setSubDepartmentWithDepartmentAsync(id: number) {
+  if (departmentId.value && subDepartmentId.value === id) {
+    return true;
+  }
+  // the API finds the sub-department by its own id, the department in the path is not used
+  const response = await SubDepartmentsApi.getById(id, sessionStore.user!.organizationId, departmentId.value);
+  if (!response.success) {
+    failedResponse = response;
+    return false;
+  }
+  const data = response.data!;
+  if (departmentId.value !== data.departmentId) {
+    if (!await setDepartmentAsync(data.departmentId)) {
+      return false;
+    }
+    // the selector resets the sub-department when the department changes
+    await nextTick();
+  }
+  subDepartments.value = [ { text: data.name, value: data.id } ];
+  subDepartmentId.value = data.id;
+  return true;
+}
+
 async function setFinanceSourceAsync(id: number) {
   const response = await FinanceSourcesApi.getById(id);
-  if (response) {
+  if (response.success) {
     financeSources.value = [ { text: response.data!.number, value: response.data!.id } ];
     financeSourceId.value = response.data!.id;
     const fsYear = parseInt(response.data!.start.toString().substring(0, 4));
     if (fsYear !== sessionStore.year) {
       sessionStore.setYear(fsYear);
     }
+  } else {
+    failedResponse = response;
   }
-
   return response.success;
 }
 
 async function setPathAsync() {
+  isPathOutdated = runningInits > 0;
+  if (isPathOutdated || !route.fullPath.includes("/orders/type")) {
+    return;
+  }
   let location: RouteLocationRaw;
   if (financeSourceId.value) {
     if (subDepartmentId.value) {
@@ -498,13 +582,13 @@ function closeDeleteItemDialog() {
 }
 
 function confirmDelete(selectedItem: Order) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = selectedItem;
   deleteItemDialog.value = true;
 }
 
 async function deleteItemAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await OrdersApi.delete(item.value.id);
   if (response.success) {
     item.value = {} as Order;
@@ -554,7 +638,7 @@ async function createOrdersRequestAsync() {
   }
   const request: ExportToPdfRequest = {
     orderIds: exportPdfModel.value.items.map(i => i.id),
-    signEmployees: {} as Object<RoleEnum>,
+    signEmployees: {},
   };
   const headRole = exportPdfModel.value.organizationHead!.roles.find(r => r == RoleEnum.Director || r == RoleEnum.DeputyDirector);
   request.signEmployees[headRole as RoleEnum] = exportPdfModel.value.organizationHead!.id;
@@ -563,12 +647,15 @@ async function createOrdersRequestAsync() {
   request.signEmployees[RoleEnum.SecretaryOfTenderCommittee] = exportPdfModel.value.secretaryOfTenderCommittee!.id;
   const response = await OrdersApi.exportAsPdf(request);
   if(!response.success) {
-      externalErrors.value = response.error!.errors!;
+      processError(response.error, (errs) => { externalErrors.value = errs });
       return;
   }
   selectedItems.value = [];
   closeExportOrdersDialog();
-  window.open(FilesApi.buildGetFileUrl(response.data!.fileKey), "_blank");
+  const fileResponse = await FilesApi.openAsync(response.data!.fileKey);
+  if (!fileResponse.success) {
+    toast.add({ severity: "error", summary: t("toast.error"), detail: fileResponse.error?.detail, life: 3000 });
+  }
 }
 
 async function getEmployeesListAsync(roles: RoleEnum[], onSuccess: (res: EmployeeShort[]) => void) {
@@ -589,13 +676,13 @@ interface OrderTablePagingData extends TablePagingData {
 
 interface ExportToPdfModel {
   items: OrderShort[],
-  organizationHead?: EmployeeShort,
+  organizationHead: EmployeeShort | undefined,
   organizationHeads: EmployeeShort[],
-  chiefAccountant?: EmployeeShort,
+  chiefAccountant: EmployeeShort | undefined,
   chiefAccountants: EmployeeShort[],
-  chiefEconomist?: EmployeeShort,
+  chiefEconomist: EmployeeShort | undefined,
   chiefEconomists: EmployeeShort[],
-  secretaryOfTenderCommittee?: EmployeeShort,
+  secretaryOfTenderCommittee: EmployeeShort | undefined,
   secretaryOfTenderCommittees: EmployeeShort[],
 }
 </script>
@@ -631,3 +718,11 @@ interface ExportToPdfModel {
   "exportOrdersDialog.header": "Створити заявку для обраних замовлень"
 }
 </i18n>
+
+
+
+
+
+
+
+

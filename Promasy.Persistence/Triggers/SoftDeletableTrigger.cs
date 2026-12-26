@@ -1,7 +1,4 @@
-﻿using System;
-using System.Threading;
-using System.Threading.Tasks;
-using EntityFrameworkCore.Triggered;
+﻿using EntityFrameworkCore.Triggered;
 using Microsoft.EntityFrameworkCore;
 using Promasy.Core.Persistence;
 using Promasy.Persistence.Context;
@@ -17,15 +14,13 @@ public class SoftDeletableTrigger : IBeforeSaveTrigger<ISoftDeletable>
         _context = context;
     }
 
-    public Task BeforeSave(ITriggerContext<ISoftDeletable> context, CancellationToken cancellationToken)
+    public void BeforeSave(ITriggerContext<ISoftDeletable> context)
     {
-        if (context.ChangeType == ChangeType.Deleted)
-        {
-            var entry = _context.Entry(context.Entity);
-            context.Entity.Deleted = true;
-            entry.State = EntityState.Modified;
-        }
+        if (context.ChangeType != ChangeType.Deleted)
+            return;
 
-        return Task.CompletedTask;
+        var entry = _context.Entry(context.Entity);
+        context.Entity.Deleted = true;
+        entry.State = EntityState.Modified;
     }
 }

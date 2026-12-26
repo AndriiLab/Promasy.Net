@@ -1,6 +1,4 @@
-import { Nullable } from "primevue/ts-helpers";
-
-export function buildQueryParameters(params: Nullable<string>[][]) {
+export function buildQueryParameters(params: (string | null | undefined)[][]) {
   const filteredParams = params
     .filter((p) => p.every((s) => s))
     .map((p) => p.map((s) => s as string));

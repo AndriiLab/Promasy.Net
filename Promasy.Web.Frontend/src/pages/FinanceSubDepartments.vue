@@ -1,18 +1,18 @@
 <template>
-  <div class="grid">
-    <div class="col-12">
+  <div class="grid grid-cols-12 gap-8">
+    <div class="col-span-12">
       <div class="card">
 
         <Toolbar class="mb-4">
           <template v-slot:start>
             <div class="my-2">
-              <Button :label="t('createDialog.addNew')" icon="pi pi-plus" class="p-button-success mr-2"
+              <Button v-if="canAccess(PermissionAction.Create, {})" :label="t('createDialog.addNew')" icon="pi pi-plus"  severity="success" class="mr-2"
                       @click="create"/>
             </div>
           </template>
           <template v-slot:end>
             <label for="financeSource" class="mr-2">{{ t('financeSource') }}</label>
-            <Dropdown id="financeSource" v-model="financeSource" :options="financeSources"
+            <Select id="financeSource" v-model="financeSource" :options="financeSources"
                       v-on:before-show="getFinanceSourceListAsync" class="w-17rem"
                       :optionLabel="(d) => { return `${d.number} - ${d.name}`; }" :loading="isLoading"/>
           </template>
@@ -48,7 +48,7 @@
           </Column>
         </DataTable>
 
-        <DataTable ref="dt" :value="items" :lazy="true" :paginator="true" class="p-datatable-sm"
+        <DataTable ref="dt" :value="items" :lazy="true" :paginator="true" size="small"
                    :rows="tableData.offset" :totalRecords="tableData.total" :loading="isLoading"
                    @page="onPageAsync($event)" @sort="onSortAsync($event)"
                    paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
@@ -56,7 +56,7 @@
                    :currentPageReportTemplate="t('table.paginationFooter', { itemName: t('financeSubDepartments') })"
                    responsiveLayout="scroll">
           <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
+            <div class="flex flex-col md:flex-row md:justify-between md:items-center">
               <h5 class="m-0">{{ t('table.header', {itemName: t('manageFinanceSubDepartments')}) }}</h5>
               <span class="block mt-2 md:mt-0 p-input-icon-left">
                   <i class="pi pi-search"/>
@@ -130,14 +130,14 @@
           </Column>
           <Column headerStyle="min-width:12rem;">
             <template #body="slotProps">
-              <router-link icon="pi pi-pencil" class="p-button-rounded p-button-success mr-2"
+              <router-link icon="pi pi-pencil" class="p-button-rounded  mr-2" severity="success"
                            :to="{ name: 'FinanceSubDepartmentsOrders', params: {financeId: slotProps.data.financeSourceId, subDepartmentId: slotProps.data.subDepartmentId, type: 1 }}">
                 <Button v-tooltip.left="t('order', 2)" icon="pi pi-shopping-cart"
                         class="p-button-rounded p-button-primary mr-2"/>
               </router-link>
-              <Button v-tooltip.left="t('edit')" icon="pi pi-pencil" class="p-button-rounded p-button-success mr-2"
+              <Button v-if="canAccess(PermissionAction.Update, { userId: slotProps.data.editorId })" v-tooltip.left="t('edit')" icon="pi pi-pencil" class="p-button-rounded  mr-2" severity="success"
                       @click="edit(slotProps.data)"/>
-              <Button v-tooltip.left="t('delete')" icon="pi pi-trash" class="p-button-rounded p-button-warning mt-2"
+              <Button v-if="canAccess(PermissionAction.Delete, { userId: slotProps.data.editorId })" v-tooltip.left="t('delete')" icon="pi pi-trash" class="p-button-rounded  mt-2" severity="warning"
                       @click="confirmDelete(slotProps.data)"/>
             </template>
           </Column>
@@ -204,7 +204,7 @@
               err
             }}
           </Message>
-          <div class="flex align-items-center justify-content-center">
+          <div class="flex items-center justify-center">
             <i class="pi pi-exclamation-triangle mr-3" style="font-size: 2rem"/>
             <span v-if="item">{{ t('deleteDialog.text') }} <b>{{
                 `${item.department} - ${item.subDepartment}`
@@ -222,7 +222,11 @@
 </template>
 
 <script lang="ts" setup>
+import {PermissionAction} from "@/constants/PermissionActionEnum";
+import {PermissionTag} from "@/constants/PermissionTag";
+import permissionsService, {PermissionParams} from "@/services/permissions-service";
 import { useSessionStore } from "@/store/session";
+import openErrorPageAsync from "@/utils/error-page-utils";
 import processError from "@/utils/error-response-utils";
 import { SelectItem } from "@/utils/fetch-utils";
 import { capitalize } from "@/utils/string-utils";
@@ -246,8 +250,13 @@ const route = useRoute();
 const { t } = useI18n();
 const sessionStore = useSessionStore();
 const toast = useToast();
+
+function canAccess(action: PermissionAction, params: PermissionParams) {
+  return permissionsService.canAccess(PermissionTag.FinanceSubDepartment, action, params);
+}
+
 const items = ref([] as FinanceSubDepartment[]);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const itemDialog = ref(false);
 const deleteItemDialog = ref(false);
 const isLoading = ref(false);
@@ -316,7 +325,7 @@ async function getDataAsync() {
     await getFinanceSubDepartmentsAsync();
     return;
   } else {
-    await Router.push({ name: "NotFound" });
+    await openErrorPageAsync(response);
   }
 }
 
@@ -351,7 +360,7 @@ function create() {
     materials: financeSource.value.unassignedMaterials,
     equipment: financeSource.value.unassignedEquipment,
   };
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   departments.value = [];
   subDepartments.value = [];
   item.value = getDefaultItem();
@@ -360,7 +369,7 @@ function create() {
 }
 
 function edit(selectedItem: FinanceSubDepartment) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   financeSourceLimits.value = {
     services: financeSource.value.unassignedServices + selectedItem.totalServices,
     materials: financeSource.value.unassignedMaterials + selectedItem.totalMaterials,
@@ -382,13 +391,13 @@ function closeDeleteItemDialog() {
 }
 
 function confirmDelete(selectedItem: FinanceSubDepartment) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = selectedItem;
   deleteItemDialog.value = true;
 }
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;
@@ -415,13 +424,11 @@ async function saveAsync() {
     toast.add({ severity: "success", summary: t("toast.success"), life: 3000 });
     return;
   }
-  if (response.error?.errors) {
-    externalErrors.value = response.error.errors;
-  }
+  processError(response.error, (errs) => { externalErrors.value = errs });
 }
 
 async function deleteItemAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await FinanceSubDepartmentsApi.delete(item.value.subDepartmentId, item.value.financeSourceId);
   if (response.success) {
     item.value = getDefaultItem();
@@ -493,3 +500,12 @@ interface FinanceSourceLimits {
   "unassignedName": "{name} (не розподілено)"
 }
 </i18n>
+
+
+
+
+
+
+
+
+

@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Threading;
-using System.Threading.Tasks;
 using EntityFrameworkCore.Triggered;
 using Promasy.Application.Interfaces;
 using Promasy.Core.Persistence;
@@ -19,25 +17,24 @@ public class EntityTrigger : IBeforeSaveTrigger<IBaseEntity>
         _userContext = userContext;
     }
     
-    public Task BeforeSave(ITriggerContext<IBaseEntity> context, CancellationToken cancellationToken)
+    public void BeforeSave(ITriggerContext<IBaseEntity> context)
     {
-        
         var entry = _context.Entry(context.Entity);
+        // nobody is signed in during seeding or logout with an expired token
+        var userId = _userContext.IsAuthenticated() ? _userContext.GetId() : (int?)null;
         switch (context.ChangeType)
         {
             case ChangeType.Added:
                 entry.Entity.CreatedDate = DateTime.UtcNow;
-                entry.Entity.CreatorId = _userContext.GetId();
+                entry.Entity.CreatorId = userId ?? entry.Entity.CreatorId;
                 break;
             case ChangeType.Modified:
             case ChangeType.Deleted:
                 entry.Entity.ModifiedDate = DateTime.UtcNow;
-                entry.Entity.ModifierId = _userContext.GetId();
+                entry.Entity.ModifierId = userId ?? entry.Entity.ModifierId;
                 break;
             default:
                 break;
         }
-        
-        return Task.CompletedTask;
     }
 }

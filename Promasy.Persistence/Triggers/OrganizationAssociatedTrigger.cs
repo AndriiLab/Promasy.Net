@@ -1,6 +1,4 @@
-﻿using System.Threading;
-using System.Threading.Tasks;
-using EntityFrameworkCore.Triggered;
+﻿using EntityFrameworkCore.Triggered;
 using Promasy.Application.Interfaces;
 using Promasy.Core.Persistence;
 using Promasy.Persistence.Context;
@@ -18,17 +16,15 @@ public class OrganizationAssociatedTrigger : IBeforeSaveTrigger<IOrganizationAss
         _userContext = userContext;
     }
     
-    public Task BeforeSave(ITriggerContext<IOrganizationAssociated> context, CancellationToken cancellationToken)
+    public void BeforeSave(ITriggerContext<IOrganizationAssociated> context)
     {
-        if (context.ChangeType == ChangeType.Added)
+        if (context.ChangeType != ChangeType.Added)
+            return;
+
+        var entry = _context.Entry(context.Entity);
+        if (entry.Entity.OrganizationId < 1)
         {
-            var entry = _context.Entry(context.Entity);
-            if (entry.Entity.OrganizationId < 1)
-            {
-                entry.Entity.OrganizationId = _userContext.GetOrganizationId(); 
-            }
+            entry.Entity.OrganizationId = _userContext.GetOrganizationId(); 
         }
-        
-        return Task.CompletedTask;
     }
 }

@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Promasy.Application.Interfaces;
 using Promasy.Core.Persistence;
@@ -8,19 +9,25 @@ using Promasy.Domain.Manufacturers;
 using Promasy.Domain.Orders;
 using Promasy.Domain.Suppliers;
 using Promasy.Modules.Core.Modules;
+using Promasy.Modules.Core.Permissions;
+using Promasy.Modules.Core.Validation;
 using Promasy.Modules.Orders.Interfaces;
 
 namespace Promasy.Modules.Orders.Models;
 
 public record UpdateOrderRequest(int Id, string Description, string? CatNum, decimal OnePrice, decimal Amount,
     OrderType Type, string? Kekv, DateOnly? ProcurementStartDate, int UnitId, int CpvId,
-    int FinanceSubDepartmentId, int? ManufacturerId, int? SupplierId, int? ReasonId);
-    
-internal class UpdateOrderRequestValidator : AbstractValidator<UpdateOrderRequest>
+    int FinanceSubDepartmentId, int? ManufacturerId, int? SupplierId, int? ReasonId) : IRequestWithPermissionValidation
+{
+    public int GetId() => Id;
+}
+
+internal class UpdateOrderRequestValidator : AbstractPermissionsValidator<UpdateOrderRequest>
 {
     public UpdateOrderRequestValidator(IStringLocalizer<SharedResource> localizer, IRules<Unit> unitRules,
         IOrderRules rules, IRules<FinanceSubDepartment> financeSubDepartmentRules, IRules<Manufacturer> manufacturerRules,
-        IRules<Supplier> supplierRules, IRules<ReasonForSupplierChoice> reasonForSupplierChoiceRules)
+        IRules<Supplier> supplierRules, IRules<ReasonForSupplierChoice> reasonForSupplierChoiceRules, IUserContext userContext)
+        : base(rules, userContext, localizer)
     {
         RuleFor(r => r.Id)
             .MustAsync(rules.IsExistsAsync)
@@ -58,7 +65,15 @@ internal class UpdateOrderRequestValidator : AbstractValidator<UpdateOrderReques
         RuleFor(r => r.FinanceSubDepartmentId)
             .MustAsync(financeSubDepartmentRules.IsExistsAsync)
             .WithMessage(localizer["Finance source not exists"]);
-        
+
+        // checked only on change, so orders created before moving to another sub-department stay editable
+        RuleFor(r => r.FinanceSubDepartmentId)
+            .MustAsync(async (r, financeSubDepartmentId, t) =>
+                !await rules.IsFinanceSubDepartmentChangedAsync(r.Id, financeSubDepartmentId, t)
+                || await CanUseFinanceSubDepartmentAsync(financeSubDepartmentId, financeSubDepartmentRules, userContext, t))
+            .WithMessage(localizer["Action not permitted"])
+            .WithErrorCode(StatusCodes.Status403Forbidden.ToString());
+
         When(r => !string.IsNullOrEmpty(r.CatNum), () =>
         {
             RuleFor(r => r.ManufacturerId)
@@ -101,5 +116,17 @@ internal class UpdateOrderRequestValidator : AbstractValidator<UpdateOrderReques
         RuleFor(r => r)
             .MustAsync((r, t) => rules.IsSufficientFundsAsync(r.FinanceSubDepartmentId, r.Id, r.Amount * r.OnePrice, r.Type, t))
             .WithMessage(localizer["Insufficient funds for the order"]);
+    }
+
+    private static Task<bool> CanUseFinanceSubDepartmentAsync(int id, IRules<FinanceSubDepartment> rules,
+        IUserContext userContext, CancellationToken ct)
+    {
+        return GetCondition(OrderRoleConditions.Create, userContext) switch
+        {
+            PermissionCondition.Allowed => Task.FromResult(true),
+            PermissionCondition.SameDepartment => rules.IsSameDepartmentAsync(id, userContext.GetDepartmentId(), ct),
+            PermissionCondition.SameSubDepartment => rules.IsSameSubDepartmentAsync(id, userContext.GetSubDepartmentId(), ct),
+            _ => Task.FromResult(false)
+        };
     }
 }

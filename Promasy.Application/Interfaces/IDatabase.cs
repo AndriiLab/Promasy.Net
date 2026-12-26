@@ -36,4 +36,19 @@ public interface IDatabase
 
     Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken ct = new());
     Task<int> SaveChangesAsync(CancellationToken ct = new());
+
+    /// <summary>
+    /// Waits until other transactions release the same lock. It is released at the end of the current transaction.
+    /// </summary>
+    Task AcquireLockAsync(DatabaseLock type, int id, CancellationToken ct = new());
+}
+
+public enum DatabaseLock
+{
+    RefreshTokens = 1
+}
+
+public interface IExtendedDatabase : IDatabase
+{
+    DbSet<T> GetDbSet<T>() where T : class;
 }

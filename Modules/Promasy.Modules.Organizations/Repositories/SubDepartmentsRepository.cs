@@ -1,7 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Promasy.Application.Interfaces;
 using Promasy.Application.Persistence;
-using Promasy.Domain.Employees;
 using Promasy.Domain.Organizations;
 using Promasy.Modules.Core.Pagination;
 using Promasy.Modules.Core.Requests;
@@ -14,12 +13,10 @@ namespace Promasy.Modules.Organizations.Repositories;
 internal class SubDepartmentsRepository : ISubDepartmentRules, ISubDepartmentsRepository
 {
     private readonly IDatabase _database;
-    private readonly IUserContext _userContext;
 
-    public SubDepartmentsRepository(IDatabase database, IUserContext userContext)
+    public SubDepartmentsRepository(IDatabase database)
     {
         _database = database;
-        _userContext = userContext;
     }
 
     public Task<bool> IsExistsAsync(int id, CancellationToken ct)
@@ -41,24 +38,9 @@ internal class SubDepartmentsRepository : ISubDepartmentRules, ISubDepartmentsRe
             .AnyAsync(d => EF.Functions.ILike(d.Name, name), ct) == false;
     }
 
-    public bool IsEditable(int id)
-    {
-        if (_userContext.HasRoles((int) RoleName.Administrator, (int) RoleName.Director, (int) RoleName.DeputyDirector))
-        {
-            return true;
-        }
-
-        if (_userContext.HasRoles((int) RoleName.HeadOfDepartment))
-        {
-            return _userContext.GetDepartmentId() == id;
-        }
-
-        return false;
-    }
-
     public Task<bool> IsUsedAsync(int id, CancellationToken ct)
     {
-        return _database.SubDepartments.AnyAsync(s => s.DepartmentId == id, ct);
+        return _database.Employees.AnyAsync(e => e.SubDepartmentId == id, ct);
     }
 
     public Task<PagedResponse<SubDepartmentDto>> GetPagedListAsync(int departmentId, PagedRequest request)
@@ -123,5 +105,26 @@ internal class SubDepartmentsRepository : ISubDepartmentRules, ISubDepartmentsRe
         entity.Name = item.Name;
 
         await _database.SaveChangesAsync();
+    }
+
+    public Task<bool> IsSameOrganizationAsync(int id, int userOrganizationId, CancellationToken ct)
+    {
+        return _database.SubDepartments.AsNoTracking().AnyAsync(s => s.Id == id && s.OrganizationId == userOrganizationId, ct);
+    }
+
+    public Task<bool> IsSameDepartmentAsync(int id, int userDepartmentId, CancellationToken ct)
+    {
+        return _database.SubDepartments.AsNoTracking().AnyAsync(s => s.Id == id && s.DepartmentId == userDepartmentId, ct);
+
+    }
+
+    public Task<bool> IsSameSubDepartmentAsync(int id, int userSubDepartmentId, CancellationToken ct)
+    {
+        return Task.FromResult(id == userSubDepartmentId);
+    }
+
+    public Task<bool> IsSameUserAsync(int id, int userId, CancellationToken ct)
+    {
+        throw new NotSupportedException();
     }
 }

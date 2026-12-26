@@ -1,19 +1,17 @@
 ﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Promasy.Application.Interfaces;
 using Promasy.Core.Resources;
+using Promasy.Domain.Employees;
 using Promasy.Modules.Core.Exceptions;
-using Promasy.Modules.Core.Mapper;
 using Promasy.Modules.Core.Modules;
 using Promasy.Modules.Core.OpenApi;
-using Promasy.Modules.Core.Policies;
+using Promasy.Modules.Core.Permissions;
 using Promasy.Modules.Core.Validation;
-using Promasy.Modules.Employees.Dtos;
 using Promasy.Modules.Employees.Interfaces;
 using Promasy.Modules.Employees.Models;
 
@@ -29,9 +27,9 @@ public class EmployeesModule : IModule
         return builder;
     }
 
-    public IEndpointRouteBuilder MapEndpoints(IEndpointRouteBuilder endpoints)
+    public WebApplication MapEndpoints(WebApplication app)
     {
-        endpoints.MapGet(RoutePrefix, async ([AsParameters] EmployeesPagedRequest request, [FromServices] IEmployeesRepository repository) =>
+        app.MapGet(RoutePrefix, async ([AsParameters] EmployeesPagedRequest request, [FromServices] IEmployeesRepository repository) =>
             {
                 var list = await repository.GetPagedListAsync(request);
                 return TypedResults.Ok(list);
@@ -40,7 +38,7 @@ public class EmployeesModule : IModule
             .WithApiDescription(Tag, "GetEmployeesList", "Get Employees list")
             .RequireAuthorization();
         
-        endpoints.MapGet($"{RoutePrefix}/{{id:int}}", async ([FromRoute] int id, [FromServices] IEmployeesRepository repository) =>
+        app.MapGet($"{RoutePrefix}/{{id:int}}", async ([FromRoute] int id, [FromServices] IEmployeesRepository repository) =>
             {
                 var employee = await repository.GetByIdAsync(id);
                 if (employee is null)
@@ -53,9 +51,9 @@ public class EmployeesModule : IModule
             .RequireAuthorization()
             .Produces(StatusCodes.Status404NotFound);
         
-        endpoints.MapPost(RoutePrefix, async ([FromBody] CreateEmployeeRequest request, [FromServices] IEmployeesRepository repository, [FromServices] IAuthService authService,  [FromServices] IMapper<CreateEmployeeRequest, CreateEmployeeDto> mapper) =>
+        app.MapPost(RoutePrefix, async ([FromBody] CreateEmployeeRequest request, [FromServices] IEmployeesRepository repository, [FromServices] IAuthService authService) =>
             {
-                var id = await repository.CreateAsync(mapper.MapFromSource(request));
+                var id = await repository.CreateAsync(CreateEmployeeRequestMapper.MapFromSource(request));
 
                 await authService.SetEmployeePasswordAsync(id, request.Password);
                 
@@ -63,61 +61,59 @@ public class EmployeesModule : IModule
 
                 return TypedResults.Json(employee, statusCode: StatusCodes.Status201Created);
             })
-            .WithValidator<CreateEmployeeRequest>()
-            .WithApiDescription(Tag, "CreateEmployee", "Create Employee")
-            .RequireAuthorization(AdminOnlyPolicy.Name);
+            .WithAuthorizationAndValidation<CreateEmployeeRequest>(app, Tag, "Create Employee", PermissionAction.Create, (RoleName.Administrator, PermissionCondition.Allowed));
 
-        endpoints.MapPut($"{RoutePrefix}/{{id:int}}",
+        app.MapPut($"{RoutePrefix}/{{id:int}}",
                 async ([FromBody] UpdateEmployeeRequest request, [FromRoute] int id, [FromServices] IEmployeesRepository repository,
-            [FromServices] IStringLocalizer<SharedResource> localizer, [FromServices] IMapper<UpdateEmployeeRequest, UpdateEmployeeDto> mapper) =>
+            [FromServices] IStringLocalizer<SharedResource> localizer) =>
                 {
                     if (request.Id != id)
                     {
                         throw new ApiException(localizer["Incorrect Id"]);
                     }
 
-                    await repository.UpdateAsync(mapper.MapFromSource(request));
+                    await repository.UpdateAsync(UpdateEmployeeRequestMapper.MapFromSource(request));
 
                     return TypedResults.Accepted($"{RoutePrefix}/{request.Id}");
                 })
-            .WithValidator<UpdateEmployeeRequest>()
-            .WithApiDescription(Tag, "UpdateEmployee", "Update Employee")
-            .RequireAuthorization();
+            .WithAuthorizationAndValidation<UpdateEmployeeRequest>(app, Tag, "Update Employee", PermissionAction.Update,
+                Enum.GetValues<RoleName>().Select(r =>
+                (r, r switch
+                    {
+                        RoleName.Administrator => PermissionCondition.Allowed,
+                        _ => PermissionCondition.SameUser
+                    })).ToArray());
 
-        endpoints.MapDelete($"{RoutePrefix}/{{id:int}}", async ([FromRoute] int id, [FromServices] IEmployeesRepository repository,
-                [FromServices] IEmployeeRules rules, [FromServices] IStringLocalizer<SharedResource> localizer) =>
+
+        app.MapDelete($"{RoutePrefix}/{{id:int}}", async ([AsParameters] DeleteEmployeeRequest request, [FromServices] IEmployeesRepository repository) =>
             {
-                var isEditable = rules.IsEditable(id);
-                if (!isEditable)
-                {
-                    throw new ApiException(localizer["You cannot perform this action"],
-                        statusCode: StatusCodes.Status409Conflict);
-                }
-
-                await repository.DeleteByIdAsync(id);
+                await repository.DeleteByIdAsync(request.Id);
                 return TypedResults.NoContent();
             })
-            .WithApiDescription(Tag, "DeleteEmployee", "Delete Employee by Id")
-            .RequireAuthorization(AdminOnlyPolicy.Name)
+            .WithAuthorizationAndValidation<DeleteEmployeeRequest>(app, Tag, "Delete Employee by Id", PermissionAction.Delete, (RoleName.Administrator, PermissionCondition.Allowed))
             .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
                 
-        endpoints.MapPost($"{RoutePrefix}/{{id:int}}/change-password",
-                async ([FromBody] PasswordChangeRequest request, [FromRoute] int id, IEmployeeRules rules, IAuthService authService, 
-                    IStringLocalizer<SharedResource> localizer) =>
+        app.MapPost($"{RoutePrefix}/{{id:int}}/change-password",
+                async ([FromBody] PasswordChangeRequest request, [FromRoute] int id, [FromServices] IAuthService authService,
+            [FromServices] IStringLocalizer<SharedResource> localizer) =>
                 {
-                    if (!rules.CanChangePasswordForEmployee(id))
+                    if (request.Id != id)
                     {
-                        throw new ApiException(localizer["Unable to modify other user password"]);
+                        throw new ApiException(localizer["Incorrect Id"]);
                     }
 
-                    await authService.SetEmployeePasswordAsync(id, request.Password);
+                    await authService.SetEmployeePasswordAsync(request.Id, request.Password);
 
-                    return TypedResults.Accepted($"{RoutePrefix}/{id}");
+                    return TypedResults.Accepted($"{RoutePrefix}/{request.Id}");
                 })
-            .WithValidator<PasswordChangeRequest>()
-            .WithApiDescription(Tag, "ChangeEmployeePassword", "Change Employee password")
-            .RequireAuthorization();
+            .WithAuthorizationAndValidation<PasswordChangeRequest>(app, $"{Tag}/Password", "Change Employee password", PermissionAction.Update,
+                Enum.GetValues<RoleName>().Select(r =>
+                (r, r switch
+                {
+                    RoleName.Administrator => PermissionCondition.Allowed,
+                    _ => PermissionCondition.SameUser
+                })).ToArray());
         
-        return endpoints;
+        return app;
     }
 }

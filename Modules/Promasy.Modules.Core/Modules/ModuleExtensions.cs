@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Promasy.Application.Interfaces;
-using Promasy.Modules.Core.Mapper;
 
 namespace Promasy.Modules.Core.Modules;
 
@@ -28,10 +27,7 @@ public static class ModuleExtensions
             .WithScopedLifetime()
             .AddClasses(classes => classes.AssignableTo(typeof(IRules<>)), publicOnly: false)
             .AsImplementedInterfaces()
-            .WithScopedLifetime()
-            .AddClasses(classes => classes.AssignableTo(typeof(IMapper<,>)), publicOnly: false)
-            .AsImplementedInterfaces()
-            .WithSingletonLifetime());
+            .WithScopedLifetime());
         
         // register additional module services
         var module = Activator.CreateInstance<TModule>();

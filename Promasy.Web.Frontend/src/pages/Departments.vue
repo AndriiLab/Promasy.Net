@@ -1,12 +1,12 @@
 <template>
-  <div class="grid">
-    <div class="col-12">
+  <div class="grid grid-cols-12 gap-8">
+    <div class="col-span-12">
       <div class="card">
 
         <Toolbar class="mb-4">
           <template v-slot:start>
-            <div class="my-2">
-              <Button :label="t('createDialog.addNew')" icon="pi pi-plus" class="p-button-success mr-2"
+            <div v-if="canAccess(PermissionAction.Create, { organizationId })" class="my-2">
+              <Button :label="t('createDialog.addNew')" icon="pi pi-plus"  severity="success" class="mr-2"
                       @click="create"/>
             </div>
           </template>
@@ -20,7 +20,7 @@
                    :currentPageReportTemplate="t('table.paginationFooter', { itemName: t('departments') })"
                    responsiveLayout="scroll">
           <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
+            <div class="flex flex-col md:flex-row md:justify-between md:items-center">
               <h5 class="m-0">{{ t('table.header', {itemName: t('manageDepartments')}) }}</h5>
               <span class="block mt-2 md:mt-0 p-input-icon-left">
                   <i class="pi pi-search"/>
@@ -56,8 +56,8 @@
               <router-link :to="{ name: 'DepartmentEmployees', params: { departmentId: slotProps.data.id } }">
                 <Button v-tooltip.left="t('employee', 2)" icon="pi pi-users" class="p-button-rounded p-button-primary mr-2"/>
               </router-link>
-              <Button v-tooltip.left="t('edit')" icon="pi pi-pencil" class="p-button-rounded p-button-success mr-2" @click="edit(slotProps.data)"/>
-              <Button v-tooltip.left="t('delete')" icon="pi pi-trash" class="p-button-rounded p-button-warning mt-2" @click="confirmDelete(slotProps.data)"/>
+              <Button v-if="canAccess(PermissionAction.Update, { departmentId: slotProps.data.id, organizationId: slotProps.data.organizationId })" v-tooltip.left="t('edit')" icon="pi pi-pencil" class="p-button-rounded  mr-2" severity="success" @click="edit(slotProps.data)"/>
+              <Button v-if="canAccess(PermissionAction.Delete, { departmentId: slotProps.data.id, organizationId: slotProps.data.organizationId })" v-tooltip.left="t('delete')" icon="pi pi-trash" class="p-button-rounded  mt-2" severity="warning" @click="confirmDelete(slotProps.data)"/>
             </template>
           </Column>
         </DataTable>
@@ -78,7 +78,7 @@
 
           <template #footer>
             <Button :label="t('cancel')" icon="pi pi-times" class="p-button-text" @click="closeItemDialog"/>
-            <Button :label="t('save')" icon="pi pi-check" class="p-button-text" @click="saveAsync"/>
+            <Button v-if="canAccess(item.id ? PermissionAction.Update : PermissionAction.Create, item.id ? { departmentId: item.id, organizationId: item.organizationId } : { organizationId })" :label="t('save')" icon="pi pi-check" class="p-button-text" @click="saveAsync"/>
           </template>
         </Dialog>
 
@@ -88,13 +88,13 @@
               err
             }}
           </Message>
-          <div class="flex align-items-center justify-content-center">
+          <div class="flex items-center justify-center">
             <i class="pi pi-exclamation-triangle mr-3" style="font-size: 2rem"/>
             <span v-if="item">{{ t('deleteDialog.text') }} <b>{{ item.name }}</b>?</span>
           </div>
           <template #footer>
             <Button :label="t('no')" icon="pi pi-times" class="p-button-text" @click="closeDeleteItemDialog"/>
-            <Button :label="t('yes')" icon="pi pi-check" class="p-button-text" @click="deleteItemAsync"/>
+            <Button v-if="canAccess(PermissionAction.Delete, { departmentId: item.id, organizationId: item.organizationId })" :label="t('yes')" icon="pi pi-check" class="p-button-text" @click="deleteItemAsync"/>
           </template>
         </Dialog>
 
@@ -116,13 +116,20 @@ import ErrorWrap from "../components/ErrorWrap.vue";
 import useVuelidate from "@vuelidate/core";
 import { required, maxLength } from "@/i18n/validators";
 import UserChip from "@/components/UserChip.vue";
+import { PermissionAction } from "@/constants/PermissionActionEnum";
+import { PermissionTag } from "@/constants/PermissionTag";
+import permissionsService, { PermissionParams } from "@/services/permissions-service";
 
 const { d, t } = useI18n();
 const { user } = useSessionStore();
 const organizationId = user!.organizationId;
+
+function canAccess(action: PermissionAction, params: PermissionParams) {
+  return permissionsService.canAccess(PermissionTag.Department, action, params);
+}
 const toast = useToast();
 const items = ref([] as Department[]);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const item = ref({} as Department);
 const itemDialog = ref(false);
 const deleteItemDialog = ref(false);
@@ -179,14 +186,14 @@ async function onSortAsync(event: DataTableSortEvent) {
 }
 
 function create() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = {} as Department;
   v$.value.$reset();
   itemDialog.value = true;
 }
 
 function edit(selectedItem: Department) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = { ...selectedItem };
   v$.value.$reset();
   itemDialog.value = true;
@@ -201,13 +208,13 @@ function closeDeleteItemDialog() {
 }
 
 function confirmDelete(selectedItem: Department) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = selectedItem;
   deleteItemDialog.value = true;
 }
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;
@@ -225,7 +232,7 @@ async function saveAsync() {
 }
 
 async function deleteItemAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await DepartmentsApi.delete(item.value.id, organizationId);
   if (response.success) {
     item.value = {} as Department;
@@ -255,3 +262,9 @@ async function deleteItemAsync() {
   "departmentDetails": "Деталі відділу"
 }
 </i18n>
+
+
+
+
+
+

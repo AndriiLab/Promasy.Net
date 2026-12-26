@@ -1,25 +1,30 @@
 ﻿using FluentValidation;
 using Microsoft.Extensions.Localization;
+using Promasy.Application.Interfaces;
 using Promasy.Core.Persistence;
 using Promasy.Core.Resources;
-using Promasy.Modules.Core.Mapper;
+using Promasy.Modules.Core.Permissions;
+using Promasy.Modules.Core.Validation;
 using Promasy.Modules.Units.Dtos;
 using Promasy.Modules.Units.Interfaces;
 using Riok.Mapperly.Abstractions;
 
 namespace Promasy.Modules.Units.Models;
 
-public record CreateUnitRequest(string Name);
-
-[Mapper]
-internal partial class CreateUnitRequestMapper : IMapper<CreateUnitRequest, CreateUnitDto>
+public record CreateUnitRequest(string Name)  : IRequestWithPermissionValidation
 {
-    public partial CreateUnitDto MapFromSource(CreateUnitRequest src);
+    public int GetId() => throw new NotSupportedException();
 }
 
-internal class CreateUnitRequestValidator : AbstractValidator<CreateUnitRequest>
+[Mapper]
+internal static partial class CreateUnitRequestMapper
 {
-    public CreateUnitRequestValidator(IUnitRules rules, IStringLocalizer<SharedResource> localizer)
+    public static partial CreateUnitDto MapFromSource(CreateUnitRequest src);
+}
+
+internal class CreateUnitRequestValidator : AbstractPermissionsValidator<CreateUnitRequest>
+{
+    public CreateUnitRequestValidator(IUnitRules rules, IUserContext userContext, IStringLocalizer<SharedResource> localizer) : base(rules, userContext, localizer)
     {
         RuleFor(r => r.Name)
             .NotEmpty()

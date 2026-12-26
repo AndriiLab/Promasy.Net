@@ -72,7 +72,7 @@ internal class DashboardRepository : IDashboardRepository
                 .AsNoTracking()
                 .Where(o => o.Type == type)
                 .Where(o => o.CreatedDate >= lastMonth && o.CreatedDate < now)
-                .Where(o => finSubDepartmentIds.Contains(o.Id))
+                .Where(o => finSubDepartmentIds.Contains(o.FinanceSubDepartmentId))
                 .SumAsync(o => o.Total);
         }
 

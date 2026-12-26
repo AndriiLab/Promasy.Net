@@ -39,6 +39,7 @@ export const uk: LanguageSettings = {
     },
   },
   primeVue: {
+    fileSizeTypes: [ "Б", "КБ", "МБ", "ГБ", "ТБ", "ПБ", "ЕБ", "ЗБ", "ЙБ" ],
     startsWith: "Починається з",
     contains: "Містить",
     notContains: "Не містить",

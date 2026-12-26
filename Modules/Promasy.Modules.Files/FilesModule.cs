@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -9,7 +8,7 @@ using Promasy.Application.Interfaces;
 using Promasy.Core.Resources;
 using Promasy.Modules.Core.Exceptions;
 using Promasy.Modules.Core.Modules;
-using Promasy.Modules.Core.OpenApi;
+using Promasy.Modules.Core.Permissions;
 using Promasy.Modules.Core.Validation;
 using Promasy.Modules.Files.Helpers;
 using Promasy.Modules.Files.Models;
@@ -28,9 +27,9 @@ public class FilesModule : IModule
         return builder;
     }
 
-    public IEndpointRouteBuilder MapEndpoints(IEndpointRouteBuilder endpoints)
+    public WebApplication MapEndpoints(WebApplication app)
     {
-        endpoints.MapGet($"{RoutePrefix}/{{fileName}}", async ([AsParameters] GetFileByNameRequest request,
+        app.MapGet($"{RoutePrefix}/{{fileName}}", async ([AsParameters] GetFileByNameRequest request,
                 [FromServices] IFileStorage fs, [FromServices] IStringLocalizer<SharedResource> localizer) =>
             {
                 var bytes = await fs.ReadFileAsync(request.FileName);
@@ -42,12 +41,12 @@ public class FilesModule : IModule
 
                 return TypedResults.File(bytes, MediaTypeNameHelper.GetMediaTypeName(request.FileName));
             })
-            .WithApiDescription(Tag, "GetFile", "Get file by name")
+            .WithAuthorization(app, Tag, "Get file by name", PermissionAction.Get)
             .WithValidator<GetFileByNameRequest>()
             .Produces<FileResult>()
             .Produces(StatusCodes.Status404NotFound);
 
 
-        return endpoints;
+        return app;
     }
 }

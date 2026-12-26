@@ -1,28 +1,29 @@
-﻿<template>
+<template>
   <div style="display: inline">
     <Avatar
         class="user-avatar"
         :label="initials"
         :style="{ 'background-color': backgroundColor, color: color }"
         @click="togglePopupAsync($event, true)"/>
-    <OverlayPanel ref="userChipDetailsPanel" @mouseleave="togglePopupAsync($event, false)">
+    <Popover ref="userChipDetailsPanel" @mouseleave="togglePopupAsync($event, false)">
       <div v-if="!showDetails">
         <p class="pl-2">{{ userName }}</p>
       </div>
       <UserInfoSection v-else :user="user" :config="userInfoConfig"/>
-    </OverlayPanel>
+    </Popover>
   </div>
 </template>
 
 <script setup lang="ts">
 import {watch, ref} from "vue";
 import {useI18n} from 'vue-i18n';
+import type {PopoverMethods} from "primevue/popover";
 import UserInfoSection, {UserInfoSectionConfig} from "@/components/UserInfoSection.vue";
 import EmployeesApi, {Employee} from "@/services/api/employees";
 import {getColorPair} from "@/utils/color-utils";
 
 const {t} = useI18n({useScope: "local"});
-const userChipDetailsPanel = ref(null);
+const userChipDetailsPanel = ref<PopoverMethods | null>(null);
 const showDetails = ref(false);
 const user = ref({} as Employee);
 const userInfoConfig = {
@@ -35,7 +36,8 @@ const userInfoConfig = {
 } as UserInfoSectionConfig;
 
 const props = defineProps<{
-  userName: string,
+  // empty when the editor is unknown, e.g. for seeded records
+  userName?: string | null,
   userId: number
 }>();
 
@@ -54,7 +56,10 @@ watch(() => props.userId, (val) => {
   color.value = pair.foregroundColor
 });
 
-function getInitials(name: string) {
+function getInitials(name?: string | null) {
+  if (!name) {
+    return "?";
+  }
   {
     const arr = name.split(' ');
     if (arr.length < 2) {

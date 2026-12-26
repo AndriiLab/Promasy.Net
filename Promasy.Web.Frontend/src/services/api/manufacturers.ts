@@ -52,6 +52,7 @@ export interface UpdateManufacturerRequest extends CreateManufacturerRequest {
 export interface Manufacturer {
   id: number;
   name: string;
+  creatorId: number;
   editorId: number;
   editor: string;
   editedDate: Date;

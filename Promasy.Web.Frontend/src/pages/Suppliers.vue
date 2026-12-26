@@ -1,15 +1,16 @@
 <template>
-  <div class="grid">
-    <div class="col-12">
+  <div class="grid grid-cols-12 gap-8">
+    <div class="col-span-12">
       <div class="card">
 
         <Toolbar class="mb-4">
           <template v-slot:start>
             <div class="my-2">
-              <Button :label="t('createDialog.addNew')" icon="pi pi-plus" class="p-button-success mr-2"
+              <Button :label="t('createDialog.addNew')" icon="pi pi-plus"  severity="success" class="mr-2"
+                      v-if="canAccess(PermissionAction.Create, {})"
                       @click="create"/>
-              <Button v-if="isUserAdmin && selectedItems.length > 1" :label="t('merge')" icon="pi pi-angle-double-down"
-                      class="p-button-warning mr-2" @click="merge"/>
+              <Button v-if="selectedItems.length > 1 && canAccess(PermissionAction.Merge, {})" :label="t('merge')" icon="pi pi-angle-double-down"
+                       severity="warning" class="mr-2" @click="merge"/>
             </div>
           </template>
         </Toolbar>
@@ -17,13 +18,13 @@
         <DataTable ref="dt" :value="items" :lazy="true" :paginator="true"
                    :rows="tableData.offset" :totalRecords="tableData.total" :loading="isLoading"
                    @page="onPageAsync($event)" @sort="onSortAsync($event)"
-                   :selectionMode="isUserAdmin ? 'multiple' : null" v-model:selection="selectedItems" dataKey="id"
+                   v-model:selection="selectedItems" :selectionMode="canAccess(PermissionAction.Merge, {}) ? 'multiple' : undefined" dataKey="id"
                    paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
                    :rowsPerPageOptions="[10,50,100]"
                    :currentPageReportTemplate="t('table.paginationFooter', { itemName: t('suppliers') })"
                    responsiveLayout="scroll">
           <template #header>
-            <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
+            <div class="flex flex-col md:flex-row md:justify-between md:items-center">
               <h5 class="m-0">{{ t('table.header', {itemName: t('manageSuppliers')}) }}</h5>
               <span class="block mt-2 md:mt-0 p-input-icon-left">
                   <i class="pi pi-search"/>
@@ -33,7 +34,7 @@
             </div>
           </template>
 
-          <Column v-if="isUserAdmin" selectionMode="multiple" headerStyle="width: 3em"></Column>
+          <Column v-if="canAccess(PermissionAction.Merge, {})" selectionMode="multiple" headerStyle="width: 3em"></Column>
           <Column field="name" :header="t('name')" :sortable="true" headerStyle="width:25%; min-width:10rem;">
             <template #body="slotProps">
               <span class="p-column-title">{{ t('name') }}</span>
@@ -66,8 +67,10 @@
           </Column>
           <Column headerStyle="min-width:10rem;">
             <template #body="slotProps">
-              <Button icon="pi pi-pencil" class="p-button-rounded p-button-success mr-2" @click="edit(slotProps.data)"/>
-              <Button icon="pi pi-trash" class="p-button-rounded p-button-warning mt-2"
+              <Button v-if="canAccess(PermissionAction.Update, { userId: slotProps.data.editorId, creatorId: slotProps.data.creatorId })"
+                      icon="pi pi-pencil" class="p-button-rounded  mr-2" severity="success" @click="edit(slotProps.data)"/>
+              <Button v-if="canAccess(PermissionAction.Delete, { userId: slotProps.data.editorId, creatorId: slotProps.data.creatorId })"
+                      icon="pi pi-trash" class="p-button-rounded  mt-2" severity="warning"
                       @click="confirmDelete(slotProps.data)"/>
             </template>
           </Column>
@@ -107,7 +110,7 @@
               err
             }}
           </Message>
-          <div class="flex align-items-center justify-content-center">
+          <div class="flex items-center justify-center">
             <i class="pi pi-exclamation-triangle mr-3" style="font-size: 2rem"/>
             <span v-if="item">{{ t('deleteDialog.text') }} <b>{{ item.name }}</b>?</span>
           </div>
@@ -120,22 +123,22 @@
         <Dialog v-model:visible="mergeDialog" :style="{width: '450px'}" :header="t('mergeDialog.header')"
                 :modal="true">
           <Message v-for="err of externalErrors['']" :severity="'error'" :key="err" :closable="false">{{err}}</Message>
-          <div class="flex flex-column">
-            <i class="flex align-items-center justify-content-center pi pi-exclamation-triangle mr-3" style="font-size: 2rem"/>
-            <div class="flex align-items-center justify-content-center">{{ t('mergeDialog.text1') }}:</div>
+          <div class="flex flex-col">
+            <i class="flex items-center justify-center pi pi-exclamation-triangle mr-3" style="font-size: 2rem"/>
+            <div class="flex items-center justify-center">{{ t('mergeDialog.text1') }}:</div>
             <ul>
               <li v-for="item in selectedItems"><b>{{ `${item.id}, ${item.name}, ${item.phone}, ${truncate(item.comment, 50)}` }}</b></li>
             </ul>
-            <div class="flex align-items-center justify-content-center mb-3">{{ t('mergeDialog.text2') }}</div>
-            <div class="flex align-items-center justify-content-center">
-              <Dropdown v-model="item" :options="selectedItems">
+            <div class="flex items-center justify-center mb-3">{{ t('mergeDialog.text2') }}</div>
+            <div class="flex items-center justify-center">
+              <Select v-model="item" :options="selectedItems">
                 <template #value="slotProps">
                   <div>{{ `${slotProps.value.id}. ${slotProps.value.name}` }}</div>
                 </template>
                 <template #option="slotProps">
                   <div>{{ `${slotProps.option.id}. ${slotProps.option.name}` }}</div>
                 </template>
-              </Dropdown><span class="ml-1">?</span>
+              </Select><span class="ml-1">?</span>
             </div>
           </div>
           <template #footer>
@@ -150,7 +153,6 @@
 </template>
 
 <script lang="ts" setup>
-import { useSessionStore } from "@/store/session";
 import processError from "@/utils/error-response-utils";
 import { capitalize, truncate } from "@/utils/string-utils";
 import { ref, reactive, onMounted, computed } from "vue";
@@ -163,15 +165,17 @@ import ErrorWrap from "../components/ErrorWrap.vue";
 import useVuelidate from "@vuelidate/core";
 import { required, maxLength } from "@/i18n/validators";
 import UserChip from "@/components/UserChip.vue";
+import {PermissionAction} from "@/constants/PermissionActionEnum";
+import permissionsService, {PermissionParams} from "@/services/permissions-service";
+import {PermissionTag} from "@/constants/PermissionTag";
 
 const { d, t } = useI18n();
-const { isUserAdmin } = useSessionStore();
 const toast = useToast();
 const route = useRoute();
 const Router = useRouter();
 const items = ref([] as Supplier[]);
 const selectedItems = ref([] as Supplier[]);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const item = ref({} as Supplier);
 const itemDialog = ref(false);
 const deleteItemDialog = ref(false);
@@ -202,6 +206,10 @@ onMounted(async () => {
     create();
   }
 });
+
+function canAccess(action: PermissionAction, params: PermissionParams) {
+  return permissionsService.canAccess(PermissionTag.Supplier, action, params);
+}
 
 async function useFilterAsync() {
   await getDataAsync();
@@ -234,21 +242,21 @@ async function onSortAsync(event: DataTableSortEvent) {
 }
 
 function create() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = {} as Supplier;
   v$.value.$reset();
   itemDialog.value = true;
 }
 
 function edit(selectedItem: Supplier) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = { ...selectedItem };
   v$.value.$reset();
   itemDialog.value = true;
 }
 
 function merge() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = { ...selectedItems.value[0] };
   mergeDialog.value = true;
 }
@@ -267,13 +275,13 @@ function closeDeleteItemDialog() {
 }
 
 function confirmDelete(selectedItem: Supplier) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = selectedItem;
   deleteItemDialog.value = true;
 }
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;
@@ -291,13 +299,11 @@ async function saveAsync() {
     toast.add({ severity: "success", summary: t("toast.success"), life: 3000 });
     return;
   }
-  if (response.error?.errors) {
-    externalErrors.value = response.error.errors;
-  }
+  processError(response.error, (errs) => { externalErrors.value = errs });
 }
 
 async function deleteItemAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await SuppliersApi.delete(item.value.id);
   if (response.success) {
     item.value = {} as Supplier;
@@ -310,7 +316,7 @@ async function deleteItemAsync() {
 }
 
 async function mergeAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await SuppliersApi.merge({sourceIds: selectedItems.value.filter(i => i.id !== item.value.id).map(i => i.id), targetId: item.value.id});
   if (response.success) {
     item.value = {} as Supplier;
@@ -331,7 +337,7 @@ async function mergeAsync() {
   "name": "Name",
   "phone": "Phone",
   "comment": "Comment",
-  "suppliersDetails": "Manufacturer Details"
+  "suppliersDetails": "Supplier Details"
 }
 </i18n>
 
@@ -345,3 +351,10 @@ async function mergeAsync() {
   "suppliersDetails": "Деталі постачальника"
 }
 </i18n>
+
+
+
+
+
+
+

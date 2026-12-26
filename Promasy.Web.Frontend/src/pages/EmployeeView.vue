@@ -55,6 +55,7 @@
             <DepartmentSelector id="departmentId"
                                 :defaultOptions="departments"
                                 v-model="model.departmentId"
+                                :disabled="!sessionStore.isUserAdmin"
                                 :includeEmpty="false"></DepartmentSelector>
           </ErrorWrap>
           <ErrorWrap class="field col-12 md:col-4" :errors="v$.subDepartmentId.$errors"
@@ -63,13 +64,14 @@
             <SubDepartmentSelector id="subDepartmentId"
                                    :defaultOptions="subDepartments"
                                    v-model="model.subDepartmentId"
+                                   :disabled="!sessionStore.isUserAdmin"
                                    :includeEmpty="true"
                                    :empty-text="t('selectSubDepartment')"
                                    :department-id="model.departmentId"></SubDepartmentSelector>
           </ErrorWrap>
           <ErrorWrap class="field col-12 md:col-4" :errors="v$.role.$errors" :external-errors="externalErrors['Roles']">
             <label for="role">{{ t('role') }}</label>
-            <Dropdown id="role" v-model="model.role" :options="roles" optionLabel="text" optionValue="value"></Dropdown>
+            <Select id="role" v-model="model.role" :options="roles" optionLabel="text" optionValue="value"></Select>
           </ErrorWrap>
 
           <template v-if="model.id < 1">
@@ -96,10 +98,10 @@
 
         <div class="flex justify-content-between flex-wrap mt-5">
           <div v-if="model.editedDate">{{ t('lastEdit') }}:
-            <UserChip :user-id="model.editorId" :user-name="model.editor"/>
+            <UserChip :user-id="model.editorId!" :user-name="model.editor!"/>
             {{ d(new Date(model.editedDate), 'long') }}
           </div>
-          <Button :label="t('save')" icon="pi pi-check" class="p-button" @click="saveAsync"/>
+          <Button v-if="canAccess(isCreateMode ? PermissionAction.Create : PermissionAction.Update)" :label="t('save')" icon="pi pi-check" class="p-button" @click="saveAsync"/>
         </div>
       </div>
     </div>
@@ -108,12 +110,16 @@
 
 <script lang="ts" setup>
 import { email, maxLength, minLength, numeric, required, requiredIf, sameAs } from "@/i18n/validators";
+import openErrorPageAsync, { type FailedResponse } from "@/utils/error-page-utils";
 import processError from "@/utils/error-response-utils";
 import { SelectItem } from "@/utils/fetch-utils";
 import useVuelidate from "@vuelidate/core";
 import { ref, onMounted, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
+import {PermissionAction} from "@/constants/PermissionActionEnum";
+import {PermissionTag} from "@/constants/PermissionTag";
+import permissionsService from "@/services/permissions-service";
 import { useSessionStore } from "@/store/session";
 import EmployeesApi, { Employee } from "@/services/api/employees";
 import ErrorWrap from "@/components/ErrorWrap.vue";
@@ -126,10 +132,15 @@ import {getRolesAsSelectItems} from "@/constants/RoleEnum";
 const { t, d } = useI18n({ useScope: "local" });
 const route = useRoute();
 const Router = useRouter();
-const { user } = useSessionStore();
+const sessionStore = useSessionStore();
+const { user } = sessionStore;
+
+function canAccess(action: PermissionAction) {
+  return permissionsService.canAccess(PermissionTag.Employee, action, isCreateMode.value ? {} : { userId: model.value.id });
+}
 
 const roles = ref(getRolesAsSelectItems())
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const departments = ref([] as SelectItem<number>[]);
 const subDepartments = ref([] as SelectItem<number>[]);
 const header = ref("");
@@ -165,6 +176,7 @@ const v$ = useVuelidate(rules, model, { $lazy: true });
 onMounted(async () => {
   loading.value = true;
   let loaded = false;
+  let failedResponse: FailedResponse | undefined;
   if (route.path.endsWith("new")) {
     header.value = t("createEmployee");
     model.value = getDefaultModel();
@@ -176,6 +188,8 @@ onMounted(async () => {
     if (response.success) {
       model.value = mapToModel(response.data!);
       loaded = true;
+    } else {
+      failedResponse = response;
     }
   }
   if (loaded) {
@@ -183,7 +197,7 @@ onMounted(async () => {
     subDepartments.value = [ { text: model.value.subDepartment, value: model.value.subDepartmentId } ];
     loading.value = false;
   } else {
-    await Router.push({ name: "NotFound" });
+    await openErrorPageAsync(failedResponse);
   }
 });
 
@@ -204,7 +218,7 @@ function getDefaultModel(): EmployeeModel {
     department: user!.department,
     subDepartmentId: user!.subDepartmentId,
     subDepartment: user!.subDepartment,
-    role: roles[roles.length - 1].value,
+    role: roles.value[roles.value.length - 1].value,
     editedDate: undefined,
     editor: undefined,
     editorId: undefined,
@@ -235,7 +249,7 @@ function mapToModel(e: Employee): EmployeeModel {
 }
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;
@@ -356,3 +370,5 @@ interface EmployeeModel {
   "selectSubDepartment": "Виберіть підрозділ"
 }
 </i18n>
+
+

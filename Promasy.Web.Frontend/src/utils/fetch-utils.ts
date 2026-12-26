@@ -1,4 +1,4 @@
-import { getCultureName } from "@/i18n";
+import { getCultureName, i18n } from "@/i18n";
 import { useSessionStore, SessionUser } from "@/store/session";
 import { Router } from "@/router";
 
@@ -8,6 +8,12 @@ export const Fetch = {
     init?: RequestInit | undefined,
   ): Promise<Response<TOkResponse, TErrorResponse>> {
     return typedFetchAsync<TOkResponse, TErrorResponse>("GET", input, init, true);
+  },
+  GetFile: function <TErrorResponse>(
+    input: RequestInfo | URL,
+    init?: RequestInit | undefined,
+  ): Promise<Response<Blob, TErrorResponse>> {
+    return typedFetchAsync<Blob, TErrorResponse>("GET", input, init, true, r => r.blob());
   },
   Post: function <TOkResponse, TErrorResponse>(
     input: RequestInfo | URL,
@@ -29,16 +35,18 @@ export const Fetch = {
   },
 };
 
-const nonRetryUrls = [ "/api/auth/refresh", "/api/auth/revoke" ];
+// the session store handles their failures
+const sessionUrls = [ "/api/auth/refresh", "/api/auth/revoke", "/api/auth/permissions" ];
 
 async function typedFetchAsync<TOkResponse, TErrorResponse>(
   method: string,
   input: RequestInfo | URL,
   init?: RequestInit,
   retry?: boolean,
+  readBodyAsync: (response: globalThis.Response) => Promise<unknown> = safeReadJsonBodyAsync,
 ): Promise<Response<TOkResponse, TErrorResponse>> {
-  const ri = init ?? ({} as RequestInit);
-  ri.method = method;
+  // init is reused by the retry, so it must stay unchanged
+  const ri: RequestInit = { ...init, method };
 
   const { user, refreshTokenAsync } = useSessionStore();
   ri.headers = buildHeaders(ri, user);
@@ -50,25 +58,32 @@ async function typedFetchAsync<TOkResponse, TErrorResponse>(
     statusText: fetchResponse.statusText,
   };
 
-  const body = await safeReadJsonBodyAsync(fetchResponse);
   if (fetchResponse.ok) {
-    response.data = body as TOkResponse;
+    response.data = await readBodyAsync(fetchResponse) as TOkResponse;
   } else if (fetchResponse.status === 401) {
-    if (retry && nonRetryUrls.every(u => u !== input)) {
-      await refreshTokenAsync();
-      if (user) {
-        return typedFetchAsync<TOkResponse, TErrorResponse>(method, input, init, false);
-      }
+    if (sessionUrls.some(u => u === input)) {
+      return response;
     }
-    await Router.push({ name: "Logout" });
+    if (retry && user && await refreshTokenAsync(user.token)) {
+      return typedFetchAsync<TOkResponse, TErrorResponse>(method, input, init, false, readBodyAsync);
+    }
+    if (!useSessionStore().user) {
+      await Router.push({ name: "Login" });
+    } else if (!retry) {
+      // the server does not accept a token which it has just issued
+      await Router.push({ name: "Logout" });
+    } else {
+      // the session is kept, but the token could not be refreshed now
+      response.error = { detail: i18n.global.t("sessionNotRefreshed") } as TErrorResponse;
+    }
   } else {
-    response.error = body as TErrorResponse;
+    response.error = await safeReadJsonBodyAsync(fetchResponse) as TErrorResponse;
   }
   return response;
 }
 
 function buildHeaders(ri: RequestInit, user: SessionUser | undefined): Headers {
-  const headers = (ri.headers as Headers) ?? (new Headers());
+  const headers = new Headers(ri.headers);
   const { locale } = useSessionStore();
   headers.append("Accept-Language", getCultureName(locale));
   headers.append("Time-Zone", Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -105,7 +120,7 @@ export interface ErrorApiResponse extends Error {
   title: string,
   status: number,
   detail: string,
-  errors?: Object<string[]>;
+  errors?: Record<string, string[]>;
 }
 
 export interface PagedResponse<T> {

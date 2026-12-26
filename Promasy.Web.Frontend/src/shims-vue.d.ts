@@ -13,12 +13,7 @@ declare module '*.bmp'
 declare module '*.tiff'
 declare module '*.json'
 
-interface Object<T> {
-	[key: string]: T
-}
-
-interface AnyObject extends Object<any> {
-}
+type AnyObject = Record<string, any>;
 
 interface SelectObject<TValue> {
 	name: string,

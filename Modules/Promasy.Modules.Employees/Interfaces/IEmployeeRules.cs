@@ -6,8 +6,6 @@ namespace Promasy.Modules.Employees.Interfaces;
 
 internal interface IEmployeeRules : IRules<Employee>
 {
-    bool CanChangePasswordForEmployee(int id);
-    bool IsEditable(int id);
     Task<bool> IsEmailUniqueAsync(string email, CancellationToken ct);
     Task<bool> IsEmailUniqueAsync(string email, int id, CancellationToken ct);
     Task<bool> IsPhoneUniqueAsync(string phone, CancellationToken ct);
@@ -15,4 +13,5 @@ internal interface IEmployeeRules : IRules<Employee>
     Task<bool> IsUserNameUniqueAsync(string userName, CancellationToken ct);
     bool CanHaveRoles(RoleName[] roles);
     Task<bool> CanHaveRolesAsync(RoleName[] roles, int id, CancellationToken ct);
+    Task<bool> CanHaveSubDepartmentAsync(int subDepartmentId, int id, CancellationToken ct);
 }

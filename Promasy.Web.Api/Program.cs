@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.OpenApi;
 using Promasy.Core.Constants;
 using Promasy.Modules.Auth;
 using Promasy.Modules.Core;
+using Promasy.Modules.Core.Exceptions;
 using Promasy.Modules.Core.Modules;
 using Promasy.Modules.Cpv;
 using Promasy.Modules.Dashboard;
@@ -15,12 +17,13 @@ using Promasy.Modules.Organizations;
 using Promasy.Modules.Suppliers;
 using Promasy.Modules.Units;
 using Promasy.Persistence;
-using Promasy.Web.App.ExceptionHandlers;
+using Promasy.Web.App.Logger;
 using Serilog;
+using Serilog.Sinks.SystemConsole.Themes;
 
 
 Log.Logger = new LoggerConfiguration()
-    .WriteTo.Console()
+    .WriteTo.Console(theme: AnsiConsoleTheme.Code, applyThemeToRedirectedOutput: true)
     .CreateBootstrapLogger();
 
 try
@@ -32,7 +35,7 @@ try
         .ReadFrom.Configuration(context.Configuration)
         .ReadFrom.Services(services)
         .Enrich.FromLogContext()
-        .WriteTo.Console());
+        .WriteTo.Console(theme: PromasySerilogTheme.Console));
 
     builder.Services.AddPersistence(builder.Configuration);
 
@@ -95,6 +98,22 @@ try
 
     builder.Services.AddCors();
 
+    // Only loopback proxies are trusted unless others are configured
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        var section = builder.Configuration.GetSection("ForwardedHeaders");
+        foreach (var proxy in section.GetSection("KnownProxies").Get<string[]>() ?? [])
+        {
+            options.KnownProxies.Add(System.Net.IPAddress.Parse(proxy));
+        }
+
+        foreach (var network in section.GetSection("KnownNetworks").Get<string[]>() ?? [])
+        {
+            options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+        }
+    });
+
     // Supported localization cultures
     builder.Services.Configure<RequestLocalizationOptions>(options =>
     {
@@ -104,6 +123,9 @@ try
     });
 
     var app = builder.Build();
+
+    // must be the first one, the others need the scheme and the address of the client
+    app.UseForwardedHeaders();
 
     app.UseSerilogRequestLogging();
 
