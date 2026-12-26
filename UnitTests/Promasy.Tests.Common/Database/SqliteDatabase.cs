@@ -100,7 +100,7 @@ public sealed class SqliteDatabase : IDisposable
 
     private void RegisterFunctions()
     {
-        _connection.CreateFunction<string?, string?, bool?>(ILikeTranslator.FunctionName, ILike, isDeterministic: true);
+        _connection.CreateFunction<string?, string?, string?, bool?>(ILikeTranslator.FunctionName, ILike, isDeterministic: true);
         _connection.CreateFunction<int, int, int>("pg_advisory_xact_lock", (_, _) => 0);
         _connection.CreateFunction<int?, string?>("FN_GetEmployeeShortName", id =>
         {
@@ -111,19 +111,21 @@ public sealed class SqliteDatabase : IDisposable
         });
     }
 
-    private static bool? ILike(string? value, string? pattern)
+    private static bool? ILike(string? value, string? pattern, string? escape)
     {
-        if (value is null || pattern is null)
+        if (value is null || pattern is null || escape is null)
         {
             return null;
         }
 
-        var regex = Regex.Replace(pattern, @"\\(.)|%|_|[^%_\\]+", m => m.Value switch
+        // an empty escape means that no character is special except the wildcards
+        var escaped = escape.Length == 0 ? "" : $"{Regex.Escape(escape)}(.)|";
+        var regex = Regex.Replace(pattern, $"{escaped}.", m => m.Value switch
         {
             "%" => ".*",
             "_" => ".",
             _ => Regex.Escape(m.Groups[1].Success ? m.Groups[1].Value : m.Value)
-        });
+        }, RegexOptions.Singleline);
         return Regex.IsMatch(value, $@"\A{regex}\z", RegexOptions.IgnoreCase | RegexOptions.Singleline);
     }
 

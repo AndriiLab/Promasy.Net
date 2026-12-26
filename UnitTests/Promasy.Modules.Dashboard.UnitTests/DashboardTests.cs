@@ -36,7 +36,8 @@ public class DashboardTests : IDisposable
         SetCreatedDate(_db.Data.AddOrder(_budgetId).Id, new DateTime(Year - 1, 1, 1, 0, 0, 0, DateTimeKind.Utc));
         SetCreatedDate(_db.Data.AddOrder(_budgetId).Id, new DateTime(Year - 1, 12, 31, 23, 59, 59, DateTimeKind.Utc));
 
-        Assert.Equal(new DashboardCountsDto<int>(1, 1), await Open().GetOrdersCountAsync(Year));
+        // the period is not compared here: in January it includes the order of 31 December
+        Assert.Equal(1, (await Open().GetOrdersCountAsync(Year)).CountTotal);
         Assert.Equal(new DashboardCountsDto<int>(2, 0), await Open().GetOrdersCountAsync(Year - 1));
         Assert.Equal(new DashboardCountsDto<int>(0, 0), await Open().GetOrdersCountAsync(Year - 2));
     }

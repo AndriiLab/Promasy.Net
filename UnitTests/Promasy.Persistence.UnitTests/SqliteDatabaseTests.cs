@@ -27,6 +27,26 @@ public class SqliteDatabaseTests : IDisposable
         Assert.Equal(expected, await _db.Open().Units.AnyAsync(u => EF.Functions.ILike(u.Name, pattern), TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData("a_b", "a\\_b", null, false)]
+    [InlineData("a\\xb", "a\\_b", null, true)]
+    [InlineData("a_b", "a\\_b", "\\", true)]
+    [InlineData("axb", "a\\_b", "\\", false)]
+    [InlineData("a\\b", "a\\\\b", "\\", true)]
+    [InlineData("a%b", "a!%b", "!", true)]
+    [InlineData("axb", "a!%b", "!", false)]
+    public async Task ILike_escapes_only_with_a_passed_character(string name, string pattern, string? escape, bool expected)
+    {
+        _db.Data.AddUnit(name);
+        var units = _db.Open().Units.Where(u => u.Name == name);
+
+        units = escape is null
+            ? units.Where(u => EF.Functions.ILike(u.Name, pattern))
+            : units.Where(u => EF.Functions.ILike(u.Name, pattern, escape));
+
+        Assert.Equal(expected, await units.AnyAsync(TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task Short_name_function_and_column_return_the_same_name()
     {

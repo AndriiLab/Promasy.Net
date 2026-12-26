@@ -9,7 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Promasy.Tests.Common.Database;
 
 /// <summary>
-/// Translates <c>EF.Functions.ILike(value, pattern)</c> to the function <see cref="SqliteDatabase"/> registers for it.
+/// Translates <c>EF.Functions.ILike(value, pattern[, escape])</c> to the function <see cref="SqliteDatabase"/> registers for it.
+/// As in Npgsql, there is no escape character unless it is passed: the short form is sent as <c>ILIKE pattern ESCAPE ''</c>.
 /// </summary>
 internal class ILikeTranslator(ISqlExpressionFactory sql) : IMethodCallTranslatorPlugin, IMethodCallTranslator
 {
@@ -20,8 +21,9 @@ internal class ILikeTranslator(ISqlExpressionFactory sql) : IMethodCallTranslato
     public SqlExpression? Translate(SqlExpression? instance, MethodInfo method, IReadOnlyList<SqlExpression> arguments,
         IDiagnosticsLogger<DbLoggerCategory.Query> logger)
     {
-        return method.DeclaringType == typeof(NpgsqlDbFunctionsExtensions) && method.Name == "ILike" && arguments.Count == 3
-            ? sql.Function(FunctionName, [arguments[1], arguments[2]], nullable: true, [true, true], typeof(bool))
+        return method.DeclaringType == typeof(NpgsqlDbFunctionsExtensions) && method.Name == "ILike"
+            ? sql.Function(FunctionName, [arguments[1], arguments[2], arguments.Count == 4 ? arguments[3] : sql.Constant("")],
+                nullable: true, [true, true, true], typeof(bool))
             : null;
     }
 }
