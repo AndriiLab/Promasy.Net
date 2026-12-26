@@ -152,7 +152,7 @@ const Router = useRouter();
 const route = useRoute();
 
 const items = ref([] as EmployeeShort[]);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const item = ref({} as EmployeeShort);
 const deleteItemDialog = ref(false);
 const isLoading = ref(false);
@@ -283,13 +283,13 @@ function closeDeleteItemDialog() {
 }
 
 function confirmDelete(selectedItem: EmployeeShort) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = selectedItem;
   deleteItemDialog.value = true;
 }
 
 async function deleteItemAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await EmployeesApi.delete(item.value.id);
   if (response.success) {
     item.value = {} as EmployeeShort;

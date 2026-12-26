@@ -255,7 +255,7 @@ function canAccess(action: PermissionAction, params: PermissionParams) {
 }
 
 const items = ref([] as FinanceSubDepartment[]);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const itemDialog = ref(false);
 const deleteItemDialog = ref(false);
 const isLoading = ref(false);
@@ -359,7 +359,7 @@ function create() {
     materials: financeSource.value.unassignedMaterials,
     equipment: financeSource.value.unassignedEquipment,
   };
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   departments.value = [];
   subDepartments.value = [];
   item.value = getDefaultItem();
@@ -368,7 +368,7 @@ function create() {
 }
 
 function edit(selectedItem: FinanceSubDepartment) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   financeSourceLimits.value = {
     services: financeSource.value.unassignedServices + selectedItem.totalServices,
     materials: financeSource.value.unassignedMaterials + selectedItem.totalMaterials,
@@ -390,13 +390,13 @@ function closeDeleteItemDialog() {
 }
 
 function confirmDelete(selectedItem: FinanceSubDepartment) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = selectedItem;
   deleteItemDialog.value = true;
 }
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;
@@ -429,7 +429,7 @@ async function saveAsync() {
 }
 
 async function deleteItemAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await FinanceSubDepartmentsApi.delete(item.value.subDepartmentId, item.value.financeSourceId);
   if (response.success) {
     item.value = getDefaultItem();

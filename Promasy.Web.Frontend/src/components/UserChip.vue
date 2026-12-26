@@ -17,12 +17,13 @@
 <script setup lang="ts">
 import {watch, ref} from "vue";
 import {useI18n} from 'vue-i18n';
+import type {PopoverMethods} from "primevue/popover";
 import UserInfoSection, {UserInfoSectionConfig} from "@/components/UserInfoSection.vue";
 import EmployeesApi, {Employee} from "@/services/api/employees";
 import {getColorPair} from "@/utils/color-utils";
 
 const {t} = useI18n({useScope: "local"});
-const userChipDetailsPanel = ref(null);
+const userChipDetailsPanel = ref<PopoverMethods | null>(null);
 const showDetails = ref(false);
 const user = ref({} as Employee);
 const userInfoConfig = {

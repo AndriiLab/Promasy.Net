@@ -17,11 +17,11 @@ const options: I18nOptions = {
   numberFormats: getLocalesObject(langs, (l) => l.numberFormat),
 };
 
-function getLocalesObject(
+function getLocalesObject<T>(
   langs: LanguageSettings[],
-  fn: (s: LanguageSettings) => any,
+  fn: (s: LanguageSettings) => T,
 ) {
-  const obj = {} as AnyObject;
+  const obj = {} as Record<string, T>;
   for (const lang of langs) {
     obj[lang.key] = fn(lang);
   }

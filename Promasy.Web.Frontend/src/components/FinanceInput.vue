@@ -20,9 +20,10 @@ const props = defineProps<{
   inputPlaceholder: string | undefined
 }>();
 
+// InputText is typed for strings; the v-model.number modifier passes a number to the setter
 const value = computed({
   get() {
-    return !!props.modelValue ? props.modelValue : 0;
+    return String(props.modelValue || 0);
   },
   set(value) {
     emit("update:modelValue", currency(value).value);

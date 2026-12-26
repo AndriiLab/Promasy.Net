@@ -164,7 +164,7 @@
           <ErrorWrap class="field col-12 md:col-3" :errors="v$.amount.$errors"
                      :external-errors="externalErrors['Amount']">
             <label for="amount">{{ t('amount') }}</label>
-            <InputText id="onePrice" v-model.number="model.amount" min="0" step="1"/>
+            <InputText id="onePrice" v-model.number="amount" min="0" step="1"/>
           </ErrorWrap>
           <ErrorWrap :errors="v$.unitId.$errors" class="field col-12 md:col-3"
                      :external-errors="externalErrors['UnitId']">
@@ -217,7 +217,7 @@
 
         <div class="flex justify-content-between flex-wrap mt-5">
           <div v-if="model.editedDate">{{ t('lastEdit') }}:
-            <UserChip :user-id="model.editorId" :user-name="model.editor"/>
+            <UserChip :user-id="model.editorId!" :user-name="model.editor!"/>
             {{ d(new Date(model.editedDate), 'long') }}
           </div>
           <Button v-if="isCreate ? canAccess(PermissionTag.Order, PermissionAction.Create) : canAccess(PermissionTag.Order, PermissionAction.Update, { userId: model.editorId })"
@@ -262,7 +262,7 @@
                             @selected="model.description = slotProps.data.description">
             </CopyFieldInput>
             <CopyFieldInput class="field col-12" label="CPV" :text="getCpvLabel(slotProps.data.cpv)"
-                            :enabled="model.cpv.code !== slotProps.data.cpv.code"
+                            :enabled="model.cpv?.code !== slotProps.data.cpv.code"
                             @selected="model.cpv = slotProps.data.cpv">
             </CopyFieldInput>
             <CopyFieldInput class="field col-12 md:col-6" :label="t('manufacturer')"
@@ -369,7 +369,7 @@ const suggestionsPanel = ref();
 const loading = ref(false);
 const initializing = ref(true);
 const selectCpvDialog = ref(false);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const model = ref(getDefaultModel());
 const departments = ref([] as SelectItem<number>[]);
 const subDepartments = ref([] as SelectItem<number>[]);
@@ -421,6 +421,11 @@ const rules = computed(() => {
 });
 const isManufacturerSelected = computed(() => !!model.value.manufacturerId && model.value.manufacturerId > 0);
 const isSupplierSelected = computed(() => !!model.value.supplierId && model.value.supplierId > 0);
+// InputText is typed for strings; the v-model.number modifier passes a number to the setter
+const amount = computed({
+  get: () => String(model.value.amount),
+  set: (value) => { model.value.amount = value as unknown as number; },
+});
 const total = computed(() => {
   const t = model.value.amount * model.value.onePrice * (model.value.taxIncluded ? 1 : 1.2);
   return t > 0 ? t : 0;
@@ -531,7 +536,7 @@ async function getFinanceSubDepartmentsListAsync() {
   }
   loading.value = true;
   const response = await FinanceSubDepartmentsApi.getListBySubDepartmentId(
-      model.value.departmentId!, model.value.subDepartmentId, session.year,
+      model.value.departmentId, model.value.subDepartmentId, session.year,
       1, 1000, undefined, undefined, undefined);
   if (response.success) {
     financeSubDepartments.value = response.data!.collection;
@@ -564,7 +569,7 @@ function getUpdateRequest(model: OrderModel) {
 }
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;
@@ -761,8 +766,8 @@ interface OrderModel {
   unitId: number | undefined;
   cpv: Cpv | undefined;
   financeSubDepartment: FinanceSubDepartment | undefined;
-  subDepartmentId: number | undefined;
-  departmentId: number | undefined;
+  subDepartmentId: number;
+  departmentId: number;
   manufacturerId: number;
   supplierId: number;
   reasonId: number;

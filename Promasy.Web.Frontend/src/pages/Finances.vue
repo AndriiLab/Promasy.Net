@@ -234,7 +234,7 @@ function canAccess(action: PermissionAction, params: PermissionParams) {
 
 const items = ref([] as FinanceSource[]);
 const fundTypes = ref([] as SelectItem<number>[]);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const item = ref(getDefaultItem());
 const itemDialog = ref(false);
 const deleteItemDialog = ref(false);
@@ -311,14 +311,14 @@ async function onSortAsync(event: DataTableSortEvent) {
 }
 
 function create() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = getDefaultItem();
   v$.value.$reset();
   itemDialog.value = true;
 }
 
 function edit(selectedItem: FinanceSource) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = { ...selectedItem };
   item.value.start = new Date(item.value.start);
   item.value.end = new Date(item.value.end);
@@ -335,13 +335,13 @@ function closeDeleteItemDialog() {
 }
 
 function confirmDelete(selectedItem: FinanceSource) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = selectedItem;
   deleteItemDialog.value = true;
 }
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;
@@ -382,7 +382,7 @@ async function saveAsync() {
 }
 
 async function deleteItemAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await FinanceSourcesApi.delete(item.value.id);
   if (response.success) {
     item.value = getDefaultItem();

@@ -65,7 +65,7 @@ const model = reactive({
   password: "",
   rememberMe: !!LocalStore.get(keys.allowStore),
 });
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const rules = computed(() => {
   return {
     username: { required },
@@ -82,7 +82,7 @@ async function submitLogin() {
     await Router.push(sessionStore.getLastUrl);
   } catch (err: any) {
     const apiErr = err as ErrorApiResponse;
-    externalErrors.value = {} as Object<string[]>;
+    externalErrors.value = {} as Record<string, string[]>;
     processError(apiErr, (errs) => { externalErrors.value = errs });
   }
 }

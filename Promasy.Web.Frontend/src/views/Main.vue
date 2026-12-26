@@ -92,7 +92,7 @@ const menu: MenuItem[] = [
 ];
 
 function onWrapperClick() {
-  if (!menuClick) {
+  if (!menuClick.value) {
     overlayMenuActive.value = false;
     mobileMenuActive.value = false;
   }
@@ -113,7 +113,7 @@ function onMenuToggle(event: Event) {
         overlayMenuActive.value = true;
       }
 
-      overlayMenuActive.value = !overlayMenuActive;
+      overlayMenuActive.value = !overlayMenuActive.value;
       mobileMenuActive.value = false;
     } else if (layoutMode.value === "static") {
       staticMenuInactive.value = !staticMenuInactive.value;

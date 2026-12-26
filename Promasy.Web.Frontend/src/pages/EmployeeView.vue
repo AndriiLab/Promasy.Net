@@ -96,7 +96,7 @@
 
         <div class="flex justify-content-between flex-wrap mt-5">
           <div v-if="model.editedDate">{{ t('lastEdit') }}:
-            <UserChip :user-id="model.editorId" :user-name="model.editor"/>
+            <UserChip :user-id="model.editorId!" :user-name="model.editor!"/>
             {{ d(new Date(model.editedDate), 'long') }}
           </div>
           <Button v-if="canAccess(isCreateMode ? PermissionAction.Create : PermissionAction.Update)" :label="t('save')" icon="pi pi-check" class="p-button" @click="saveAsync"/>
@@ -136,7 +136,7 @@ function canAccess(action: PermissionAction) {
 }
 
 const roles = ref(getRolesAsSelectItems())
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const departments = ref([] as SelectItem<number>[]);
 const subDepartments = ref([] as SelectItem<number>[]);
 const header = ref("");
@@ -211,7 +211,7 @@ function getDefaultModel(): EmployeeModel {
     department: user!.department,
     subDepartmentId: user!.subDepartmentId,
     subDepartment: user!.subDepartment,
-    role: roles[roles.length - 1].value,
+    role: roles.value[roles.value.length - 1].value,
     editedDate: undefined,
     editor: undefined,
     editorId: undefined,
@@ -242,7 +242,7 @@ function mapToModel(e: Employee): EmployeeModel {
 }
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;

@@ -1,30 +1,30 @@
 <template>
   <ul v-if="items">
     <template v-for="(item, i) of items">
-      <li v-if="visible(item) && !item.separator" :key="item.label || i"
+      <li v-if="visible(item) && !item.separator" :key="getLabel(item) || i"
           :class="[{ 'layout-menuitem-category': root, 'active-menuitem': activeIndex === i && !item.to && !item.disabled }]"
           role="none">
         <template v-if="root">
-          <div class="layout-menuitem-root-text" :aria-label="item.label">{{ item.label }}</div>
+          <div class="layout-menuitem-root-text" :aria-label="getLabel(item)">{{ getLabel(item) }}</div>
           <AppSubmenu :items="getSubItems(item)" @menuitem-click="$emit('menuitem-click', $event)"
                       :root="false"></AppSubmenu>
         </template>
         <template v-else>
           <router-link v-if="item.to" :to="item.to"
                        :class="[item.class, 'p-ripple', { 'p-disabled': item.disabled }]" :style="item.style"
-                       @click="onMenuItemClick($event, item, i)" :target="item.target" :aria-label="item.label" exact
+                       @click="onMenuItemClick($event, item, i)" :target="item.target" :aria-label="getLabel(item)" exact
                        role="menuitem" v-ripple>
             <i :class="item.icon"></i>
-            <span>{{ item.label }}</span>
+            <span>{{ getLabel(item) }}</span>
             <i v-if="item.items" class="pi pi-fw pi-angle-down menuitem-toggle-icon"></i>
             <Badge v-if="item.badge" :value="item.badge"></Badge>
           </router-link>
           <a v-if="!item.to" :href="item.url || '#'" :style="item.style"
              :class="[item.class, 'p-ripple', { 'p-disabled': item.disabled }]"
-             @click="onMenuItemClick($event, item, i)" :target="item.target" :aria-label="item.label"
+             @click="onMenuItemClick($event, item, i)" :target="item.target" :aria-label="getLabel(item)"
              role="menuitem" v-ripple>
             <i :class="item.icon"></i>
-            <span>{{ item.label }}</span>
+            <span>{{ getLabel(item) }}</span>
             <i v-if="item.items" class="pi pi-fw pi-angle-down menuitem-toggle-icon"></i>
             <Badge v-if="item.badge" :value="item.badge"></Badge>
           </a>
@@ -40,7 +40,7 @@
   </ul>
 </template>
 <script lang="ts" setup>
-import { MenuItem, MenuItemCommandEvent } from "primevue/menuitem";
+import { MenuItem } from "primevue/menuitem";
 import { ref } from "vue";
 
 defineProps<{
@@ -50,7 +50,7 @@ defineProps<{
 const emit = defineEmits([ "menuitem-click" ]);
 const activeIndex = ref(-1);
 
-function onMenuItemClick(event: MenuItemCommandEvent, item: MenuItem, index: number) {
+function onMenuItemClick(event: Event, item: MenuItem, index: number) {
   if (item.disabled) {
     event.preventDefault();
     return;
@@ -61,7 +61,7 @@ function onMenuItemClick(event: MenuItemCommandEvent, item: MenuItem, index: num
   }
 
   if (item.command) {
-    item.command(event);
+    item.command({ originalEvent: event, item });
   }
 
   activeIndex.value = index === activeIndex.value ? -1 : index;
@@ -70,6 +70,10 @@ function onMenuItemClick(event: MenuItemCommandEvent, item: MenuItem, index: num
     originalEvent: event,
     item: item,
   });
+}
+
+function getLabel(item: MenuItem) {
+  return typeof item.label === "function" ? item.label() : item.label;
 }
 
 function visible(item: MenuItem) {

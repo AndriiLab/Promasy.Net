@@ -147,7 +147,7 @@ const route = useRoute();
 const Router = useRouter();
 const items = ref([] as ReasonForSupplierChoice[]);
 const selectedItems = ref([] as ReasonForSupplierChoice[]);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const item = ref({} as ReasonForSupplierChoice);
 const itemDialog = ref(false);
 const deleteItemDialog = ref(false);
@@ -212,21 +212,21 @@ async function onSortAsync(event: DataTableSortEvent) {
 }
 
 function create() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = {} as ReasonForSupplierChoice;
   v$.value.$reset();
   itemDialog.value = true;
 }
 
 function edit(selectedItem: ReasonForSupplierChoice) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = { ...selectedItem };
   v$.value.$reset();
   itemDialog.value = true;
 }
 
 function merge() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = { ...selectedItems.value[0] };
   mergeDialog.value = true;
 }
@@ -244,13 +244,13 @@ function closeDeleteItemDialog() {
 }
 
 function confirmDelete(selectedItem: ReasonForSupplierChoice) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = selectedItem;
   deleteItemDialog.value = true;
 }
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;
@@ -270,7 +270,7 @@ async function saveAsync() {
 }
 
 async function deleteItemAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await ReasonsForSupplierChoiceApi.delete(item.value.id);
   if (response.success) {
     item.value = {} as ReasonForSupplierChoice;
@@ -283,7 +283,7 @@ async function deleteItemAsync() {
 }
 
 async function mergeAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await ReasonsForSupplierChoiceApi.merge({sourceIds: selectedItems.value.filter(i => i.id !== item.value.id).map(i => i.id), targetId: item.value.id});
   if (response.success) {
     if(route.path.endsWith("new")) {

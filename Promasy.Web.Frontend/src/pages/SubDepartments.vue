@@ -79,7 +79,7 @@
             </Message>
             <div>
               <label for="department">{{ t('department') }}</label>
-              <InputText id="department" :value="departments.find(d => d.value === item.departmentId).text" disabled/>
+              <InputText id="department" :value="departments.find(d => d.value === item.departmentId)?.text" disabled/>
             </div>
             <ErrorWrap :errors="v$.name.$errors" :external-errors="externalErrors['Name']">
               <label for="name">{{ t('name') }}</label>
@@ -89,7 +89,7 @@
 
           <template #footer>
             <Button :label="t('cancel')" icon="pi pi-times" class="p-button-text" @click="closeItemDialog"/>
-            <Button v-if="canAccess(item.id ? PermissionAction.Update : PermissionAction.Create, item.id ? { subDepartmentId: item.id, departmentId: item.departmentId, organizationId: item.organizationId } : { departmentId, organizationId })" :label="t('save')" icon="pi pi-check" class="p-button-text" @click="saveAsync"/>
+            <Button v-if="canAccess(item.id ? PermissionAction.Update : PermissionAction.Create, item.id ? { subDepartmentId: item.id, departmentId: item.departmentId, organizationId } : { departmentId, organizationId })" :label="t('save')" icon="pi pi-check" class="p-button-text" @click="saveAsync"/>
           </template>
         </Dialog>
 
@@ -148,7 +148,7 @@ const departments = ref([ { text: user!.department, value: user!.departmentId } 
 const departmentId = ref(user!.departmentId);
 const toast = useToast();
 const items = ref([] as SubDepartment[]);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const item = ref({} as SubDepartment);
 const itemDialog = ref(false);
 const deleteItemDialog = ref(false);
@@ -225,14 +225,14 @@ async function onSortAsync(event: DataTableSortEvent) {
 }
 
 function create() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = { departmentId: departmentId.value } as SubDepartment;
   v$.value.$reset();
   itemDialog.value = true;
 }
 
 function edit(selectedItem: SubDepartment) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = { ...selectedItem };
   v$.value.$reset();
   itemDialog.value = true;
@@ -247,13 +247,13 @@ function closeDeleteItemDialog() {
 }
 
 function confirmDelete(selectedItem: SubDepartment) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = selectedItem;
   deleteItemDialog.value = true;
 }
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;
@@ -282,7 +282,7 @@ async function saveAsync() {
 }
 
 async function deleteItemAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await SubDepartmentsApi.delete(item.value.id, organizationId, departmentId.value);
   if (response.success) {
     item.value = {} as SubDepartment;

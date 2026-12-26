@@ -138,7 +138,7 @@
                     </Message>
                     <div class="flex items-center justify-center">
                         <i class="pi pi-exclamation-triangle mr-3" style="font-size: 2rem"/>
-                        <span v-if="item">{{ t("deleteDialog.text") }} <b>{{ item.name }}</b>?</span>
+                        <span v-if="item">{{ t("deleteDialog.text") }} <b>{{ item.description }}</b>?</span>
                     </div>
                     <template #footer>
                         <Button :label="t('no')" icon="pi pi-times" class="p-button-text"
@@ -300,7 +300,7 @@ const roles = ref(getRolesAsSelectItems());
 const toast = useToast();
 const items = ref([] as OrderShort[]);
 const selectedItems = ref([] as OrderShort[]);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const item = ref({} as Order);
 const deleteItemDialog = ref(false);
 const exportOrdersDialog = ref(false);
@@ -507,13 +507,13 @@ function closeDeleteItemDialog() {
 }
 
 function confirmDelete(selectedItem: Order) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = selectedItem;
   deleteItemDialog.value = true;
 }
 
 async function deleteItemAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await OrdersApi.delete(item.value.id);
   if (response.success) {
     item.value = {} as Order;
@@ -563,7 +563,7 @@ async function createOrdersRequestAsync() {
   }
   const request: ExportToPdfRequest = {
     orderIds: exportPdfModel.value.items.map(i => i.id),
-    signEmployees: {} as Object<RoleEnum>,
+    signEmployees: {},
   };
   const headRole = exportPdfModel.value.organizationHead!.roles.find(r => r == RoleEnum.Director || r == RoleEnum.DeputyDirector);
   request.signEmployees[headRole as RoleEnum] = exportPdfModel.value.organizationHead!.id;
@@ -598,13 +598,13 @@ interface OrderTablePagingData extends TablePagingData {
 
 interface ExportToPdfModel {
   items: OrderShort[],
-  organizationHead?: EmployeeShort,
+  organizationHead: EmployeeShort | undefined,
   organizationHeads: EmployeeShort[],
-  chiefAccountant?: EmployeeShort,
+  chiefAccountant: EmployeeShort | undefined,
   chiefAccountants: EmployeeShort[],
-  chiefEconomist?: EmployeeShort,
+  chiefEconomist: EmployeeShort | undefined,
   chiefEconomists: EmployeeShort[],
-  secretaryOfTenderCommittee?: EmployeeShort,
+  secretaryOfTenderCommittee: EmployeeShort | undefined,
   secretaryOfTenderCommittees: EmployeeShort[],
 }
 </script>

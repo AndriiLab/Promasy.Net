@@ -190,7 +190,7 @@ export interface UpdateOrderRequest extends CreateOrderRequest {
 
 export interface ExportToPdfRequest{
   orderIds: number[],
-  signEmployees: Object<RoleEnum>
+  signEmployees: Partial<Record<RoleEnum, number>>
 }
 
 export interface ExportResponse {

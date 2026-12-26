@@ -31,7 +31,7 @@ interface PermissionsResponse {
 }
 
 export interface EndpointPermission {
-  key: string;
+  tag: string;
   action: PermissionAction,
   condition: PermissionCondition;
 }

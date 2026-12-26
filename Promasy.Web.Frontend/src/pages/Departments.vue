@@ -129,7 +129,7 @@ function canAccess(action: PermissionAction, params: PermissionParams) {
 }
 const toast = useToast();
 const items = ref([] as Department[]);
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const item = ref({} as Department);
 const itemDialog = ref(false);
 const deleteItemDialog = ref(false);
@@ -186,14 +186,14 @@ async function onSortAsync(event: DataTableSortEvent) {
 }
 
 function create() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = {} as Department;
   v$.value.$reset();
   itemDialog.value = true;
 }
 
 function edit(selectedItem: Department) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = { ...selectedItem };
   v$.value.$reset();
   itemDialog.value = true;
@@ -208,13 +208,13 @@ function closeDeleteItemDialog() {
 }
 
 function confirmDelete(selectedItem: Department) {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   item.value = selectedItem;
   deleteItemDialog.value = true;
 }
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;
@@ -232,7 +232,7 @@ async function saveAsync() {
 }
 
 async function deleteItemAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const response = await DepartmentsApi.delete(item.value.id, organizationId);
   if (response.success) {
     item.value = {} as Department;

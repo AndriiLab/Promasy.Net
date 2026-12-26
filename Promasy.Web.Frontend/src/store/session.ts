@@ -10,7 +10,7 @@ export const useSessionStore = defineStore("session", {
   state: (): Session => ({
     locale: LocalStore.get(keys.language) ?? en.key,
     user: undefined,
-    permissions: new Object<string, Object<PermissionAction, PermissionCondition>>(),
+    permissions: {},
     lastUrl: undefined,
     year: new Date().getFullYear(),
     darkMode: LocalStore.get(keys.darkMode) === "true",
@@ -52,7 +52,7 @@ export const useSessionStore = defineStore("session", {
       await this.logoutAsync();
     },
     loginWithToken(token: string) {
-      const decodedToken = jwtDecode(token) as Object<string>;
+      const decodedToken = jwtDecode<Record<string, string>>(token);
       this.user = {
         token: token,
         roles: decodedToken[claims.roles].split(",").map(r => parseInt(r)),
@@ -82,10 +82,10 @@ export const useSessionStore = defineStore("session", {
       if (!response.success) {
         return;
       }
-      this.permissions = new Object<string, Object<PermissionAction, PermissionCondition>>();
+      this.permissions = {};
       for (const permission of response.data!.permissions) {
         if(!(permission.tag in this.permissions)) {
-          this.permissions[permission.tag] = new Object<PermissionAction, PermissionCondition>();
+          this.permissions[permission.tag] = {};
         }
 
         this.permissions[permission.tag][permission.action] = permission.condition;
@@ -114,7 +114,7 @@ if (import.meta.hot) {
 export interface Session {
   locale: string;
   user?: SessionUser;
-  permissions: Object<string, Object<PermissionAction, PermissionCondition>>;
+  permissions: Record<string, Partial<Record<PermissionAction, PermissionCondition>>>;
   lastUrl?: string;
   year: number;
   darkMode: boolean;

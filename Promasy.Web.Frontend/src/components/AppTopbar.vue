@@ -38,12 +38,12 @@
         </button>
         <Popover ref="profileMenuPanel">
           <div class="text-900 font-medium text-xl mb-2">{{ t('welcomeUser', {firstName: user?.firstName}) }}</div>
-          <UserInfoSection :user="user" :config="{ role: true, organization: true, department: true, subDepartment: true } as UserInfoSectionConfig"/>
+          <UserInfoSection v-if="user" :user="user" :config="{ role: true, organization: true, department: true, subDepartment: true } as UserInfoSectionConfig"/>
           <hr class="mb-3 mx-0 border-top-1 border-none surface-border mt-auto"/>
           <div class="flex justify-content-between">
             <router-link to="/me">
               <Button :label="t('userProfile')" icon="pi pi-user"  severity="info" size="small"
-                      @click="() => profileMenuPanel.toggle(false)"></Button>
+                      @click="() => profileMenuPanel?.hide()"></Button>
             </router-link>
             <router-link to="/logout">
               <Button :label="t('logout')" icon="pi pi-sign-out"  severity="danger" size="small"></Button>
@@ -59,6 +59,7 @@
 <script lang="ts" setup>
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
+import type { PopoverMethods } from "primevue/popover";
 import { useSessionStore } from "@/store/session";
 import LanguageSelector from "./LanguageSelector.vue";
 import YearSelector from "./YearSelector.vue";
@@ -66,8 +67,8 @@ import UserInfoSection from "./UserInfoSection.vue";
 import {UserInfoSectionConfig} from "@/components/UserInfoSection.vue";
 
 const { t } = useI18n({ useScope: "local" });
-const profileMenuPanel = ref(null);
-const settingsMenuPanel = ref(null);
+const profileMenuPanel = ref<PopoverMethods | null>(null);
+const settingsMenuPanel = ref<PopoverMethods | null>(null);
 const sessionStore = useSessionStore();
 const { user } = sessionStore;
 

@@ -105,7 +105,7 @@ export interface ErrorApiResponse extends Error {
   title: string,
   status: number,
   detail: string,
-  errors?: Object<string[]>;
+  errors?: Record<string, string[]>;
 }
 
 export interface PagedResponse<T> {

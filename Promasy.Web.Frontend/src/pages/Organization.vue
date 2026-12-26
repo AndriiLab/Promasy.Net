@@ -128,7 +128,7 @@ const toast = useToast();
 
 const cityTypes: SelectItem<number>[] = [];
 const streetTypes: SelectItem<number>[] = [];
-const externalErrors = ref({} as Object<string[]>);
+const externalErrors = ref({} as Record<string, string[]>);
 const model = ref({} as Organization);
 const loading = ref(false);
 const rules = computed(() => {
@@ -175,7 +175,7 @@ onMounted(async () => {
 });
 
 async function saveAsync() {
-  externalErrors.value = {} as Object<string[]>;
+  externalErrors.value = {} as Record<string, string[]>;
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) {
     return;
