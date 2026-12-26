@@ -268,7 +268,7 @@ internal class OrderExporter : IOrderExporter
                         DrawSignatureCell(table, _roleLocalizer[nameof(RoleName.PersonallyLiableEmployee)], employees.FirstOrDefault(e => e.DepartmentId == departmentGroup.Key.Id && e.Role == RoleName.PersonallyLiableEmployee)?.Name, paddingBottom: 2);
                     }
                     
-                    DrawTotalsCell(table, _localizer["Total"], orders.Sum(o => o.OnePrice * o.Amount));
+                    DrawTotalsCell(table, _localizer["Total"], typeGroup.Sum(o => o.OnePrice * o.Amount));
 
                     DrawSignatureCell(table, _roleLocalizer[nameof(RoleName.ChiefAccountant)], employees.FirstOrDefault(e => e.Role == RoleName.ChiefAccountant)?.Name, 5);
                     DrawSignatureCell(table, _roleLocalizer[nameof(RoleName.ChiefEconomist)], employees.FirstOrDefault(e => e.Role == RoleName.ChiefEconomist)?.Name);

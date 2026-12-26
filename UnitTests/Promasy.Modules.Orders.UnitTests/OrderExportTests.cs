@@ -114,15 +114,19 @@ public sealed class OrderExportTests : OrdersTestBase, IDisposable
         }
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-033")]
+    [Fact, Trait("Bug", "BUG-033")]
     public async Task Total_of_a_type_contains_only_its_orders()
     {
         int[] orders = [AddOrder(Budget, 11), AddOrder(Budget, 22, OrderType.Equipment)];
 
-        Assert.DoesNotContain("$33.00", await ExportAsync(orders, (AddEmployee(RoleName.Director), RoleName.Director)));
+        var text = await ExportAsync(orders, (AddEmployee(RoleName.Director), RoleName.Director));
+
+        Assert.Contains("Total$11.00", text);
+        Assert.Contains("Total$22.00", text);
+        Assert.DoesNotContain("$33.00", text);
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-034")]
+    [Fact, Trait("Bug", "BUG-034")]
     public async Task Signer_can_export_the_orders()
     {
         var director = AddEmployee(RoleName.Director);

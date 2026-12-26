@@ -62,10 +62,14 @@ public class CpvTests : IDisposable
         Assert.Equal(expected is null ? [] : [expected], await SearchAsync(search: search));
     }
 
-    [Theory(Explicit = true), Trait("Bug", "BUG-012")]
+    [Theory, Trait("Bug", "BUG-012")]
     [InlineData("30", "30000000-9")]
     [InlineData("301", "30100000-0")]
     [InlineData("30190000-7", "30190000-7")]
+    [InlineData("30190000", "30190000-7")]
+    [InlineData("30000000-9", "30000000-9")]
+    [InlineData("3010", "30100000-0")]
+    [InlineData("03000000-1", "03000000-1")]
     public async Task Search_by_code_works_for_codes_with_zeros_inside(string search, string expected)
     {
         Assert.Equal([expected], await SearchAsync(search: search));
