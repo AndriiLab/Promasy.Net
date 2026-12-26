@@ -16,7 +16,9 @@ namespace Promasy.Persistence
             services.AddDbContext<PromasyContext>(o =>
             {
                 o.UseNpgsql(configuration.GetConnectionString("DatabaseConnection"));
-                o.UseTriggers(c => c.AddAssemblyTriggers());
+                // The overload without arguments uses Assembly.GetCallingAssembly(), which returns another assembly
+                // once the JIT optimizes this lambda, and then no trigger is registered.
+                o.UseTriggers(c => c.AddAssemblyTriggers(typeof(DependencyInjection).Assembly));
             });
             services.AddScoped<IDatabase, PromasyDatabase>();
 
