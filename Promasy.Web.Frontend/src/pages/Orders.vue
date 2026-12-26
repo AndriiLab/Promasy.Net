@@ -596,7 +596,10 @@ async function createOrdersRequestAsync() {
   }
   selectedItems.value = [];
   closeExportOrdersDialog();
-  window.open(FilesApi.buildGetFileUrl(response.data!.fileKey), "_blank");
+  const fileResponse = await FilesApi.openAsync(response.data!.fileKey);
+  if (!fileResponse.success) {
+    toast.add({ severity: "error", summary: t("toast.error"), detail: fileResponse.error?.detail, life: 3000 });
+  }
 }
 
 async function getEmployeesListAsync(roles: RoleEnum[], onSuccess: (res: EmployeeShort[]) => void) {

@@ -10,6 +10,7 @@ import { onMounted, ref } from "vue";
 import Toast from "primevue/toast";
 import { initStores } from "./store";
 import { useSessionStore } from "./store/session";
+import { isTokenExpired } from "./utils/token-utils";
 import LocalStore, { keys } from "./services/local-store";
 import { useI18n } from "vue-i18n";
 
@@ -61,7 +62,11 @@ async function initUserAsync() {
   const token = LocalStore.get(keys.token);
   if (token) {
     sessionStore.loginWithToken(token);
-    await sessionStore.refreshTokenAsync();
+    if (isTokenExpired(token)) {
+      await sessionStore.refreshTokenAsync();
+    } else {
+      await sessionStore.loadPermissionsAsync();
+    }
   }
 }
 </script>

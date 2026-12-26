@@ -3,8 +3,18 @@ import { jwtDecode } from "jwt-decode";
 import { en } from "@/i18n/settings/en";
 import AuthApi from "@/services/api/auth";
 import LocalStore, { keys } from "@/services/local-store";
+import { isTokenExpired } from "@/utils/token-utils";
 import {PermissionCondition} from "@/constants/PermissionConditionEnum";
 import {PermissionAction} from "@/constants/PermissionActionEnum";
+
+let activeRefresh: Promise<boolean> | undefined;
+
+function withRefreshLock<T>(action: () => Promise<T>): Promise<T> {
+  // Web Locks are available only in secure contexts
+  return "locks" in navigator
+    ? navigator.locks.request("promasy-token-refresh", action) as Promise<T>
+    : action();
+}
 
 export const useSessionStore = defineStore("session", {
   state: (): Session => ({
@@ -42,14 +52,42 @@ export const useSessionStore = defineStore("session", {
         await this.loadPermissionsAsync();
       }
     },
-    async refreshTokenAsync() {
-      const response = await AuthApi.refreshToken();
-      if (response.success) {
-        this.loginWithToken(response.data!.token);
-        await this.loadPermissionsAsync();
-        return;
+    /**
+     * Replaces the access token. A refresh token can be used only once and its reuse revokes the session,
+     * so concurrent callers share one refresh.
+     * @param rejectedToken token which was not accepted by the server, the current one by default
+     * @returns false when the session is over
+     */
+    async refreshTokenAsync(rejectedToken?: string): Promise<boolean> {
+      rejectedToken ??= this.user?.token;
+      if (this.user && this.user.token !== rejectedToken) {
+        return true;
       }
-      await this.logoutAsync();
+      activeRefresh ??= this.replaceTokenAsync(rejectedToken).finally(() => { activeRefresh = undefined; });
+      return activeRefresh;
+    },
+    async replaceTokenAsync(rejectedToken: string | undefined): Promise<boolean> {
+      const token = await withRefreshLock(async () => {
+        // another tab could have refreshed the token while this one was waiting
+        const storedToken = LocalStore.get(keys.token);
+        if (storedToken && storedToken !== rejectedToken && !isTokenExpired(storedToken)) {
+          return storedToken;
+        }
+        const response = await AuthApi.refreshToken();
+        const newToken = response.success ? response.data!.token : undefined;
+        if (newToken) {
+          // store the token before the next tab gets the lock
+          LocalStore.set(keys.token, newToken);
+        }
+        return newToken;
+      });
+      if (!token) {
+        await this.logoutAsync();
+        return false;
+      }
+      this.loginWithToken(token);
+      await this.loadPermissionsAsync();
+      return true;
     },
     loginWithToken(token: string) {
       const decodedToken = jwtDecode<Record<string, string>>(token);
