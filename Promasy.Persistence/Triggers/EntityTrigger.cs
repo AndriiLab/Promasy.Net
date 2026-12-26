@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Threading;
-using System.Threading.Tasks;
 using EntityFrameworkCore.Triggered;
 using Promasy.Application.Interfaces;
 using Promasy.Core.Persistence;
@@ -19,9 +17,8 @@ public class EntityTrigger : IBeforeSaveTrigger<IBaseEntity>
         _userContext = userContext;
     }
     
-    public Task BeforeSave(ITriggerContext<IBaseEntity> context, CancellationToken cancellationToken)
+    public void BeforeSave(ITriggerContext<IBaseEntity> context)
     {
-        
         var entry = _context.Entry(context.Entity);
         switch (context.ChangeType)
         {
@@ -37,7 +34,5 @@ public class EntityTrigger : IBeforeSaveTrigger<IBaseEntity>
             default:
                 break;
         }
-        
-        return Task.CompletedTask;
     }
 }
