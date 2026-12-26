@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -48,6 +49,16 @@ internal class PromasyDatabase : IExtendedDatabase
         _ctx.Database.BeginTransactionAsync(ct);
 
     public Task<int> SaveChangesAsync(CancellationToken ct = new()) => _ctx.SaveChangesAsync(ct);
+
+    public Task AcquireLockAsync(DatabaseLock type, int id, CancellationToken ct = new())
+    {
+        if (_ctx.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("The lock requires a transaction");
+        }
+
+        return _ctx.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({(int) type}, {id})", ct);
+    }
 
     public DbSet<T> GetDbSet<T>() where T : class
         => _ctx.Set<T>();

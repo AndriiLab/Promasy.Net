@@ -8,7 +8,7 @@ import {PermissionCondition} from "@/constants/PermissionConditionEnum";
 import {PermissionAction} from "@/constants/PermissionActionEnum";
 
 let activeRefresh: Promise<boolean> | undefined;
-let activeLogout: Promise<void> | undefined;
+let activeLogout: Promise<boolean> | undefined;
 // changes when a session starts or ends, so an operation of an old session does not affect a newer one
 let sessionNumber = 0;
 
@@ -38,6 +38,18 @@ async function withSessionLock<T>(action: () => Promise<T>, maxWaitMs?: number):
       throw err;
     }
     return action();
+  }
+}
+
+/**
+ * @returns false when the server did not confirm that the session is revoked
+ */
+async function revokeTokenAsync(): Promise<boolean> {
+  try {
+    return (await AuthApi.revokeToken()).success;
+  } catch {
+    // no answer from the server
+    return false;
   }
 }
 
@@ -180,28 +192,27 @@ export const useSessionStore = defineStore("session", {
     },
     /**
      * Ends the session on the server too. Only for a logout by the user.
+     * @returns false when the session is over only in this browser and can still be active on the server
      */
-    async logoutAsync(): Promise<void> {
+    async logoutAsync(): Promise<boolean> {
       activeLogout ??= this.revokeSessionAsync().finally(() => { activeLogout = undefined; });
       return activeLogout;
     },
-    async revokeSessionAsync() {
+    async revokeSessionAsync(): Promise<boolean> {
       const session = sessionNumber;
       LocalStore.remove(keys.token);
       // a refresh which is still running would leave a new token active
-      await withSessionLock(async () => {
+      return withSessionLock(async () => {
         if (session !== sessionNumber) {
-          return;
+          return true;
         }
-        try {
-          await AuthApi.revokeToken();
-        } finally {
-          if (session === sessionNumber) {
-            // the refresh could have stored a new token in the meantime
-            LocalStore.remove(keys.token);
-            this.endSession();
-          }
+        const isRevoked = await revokeTokenAsync() || await revokeTokenAsync();
+        if (session === sessionNumber) {
+          // the refresh could have stored a new token in the meantime
+          LocalStore.remove(keys.token);
+          this.endSession();
         }
+        return isRevoked;
       }, maxLockWaitMs);
     },
     async loadPermissionsAsync() {

@@ -21,12 +21,18 @@ import { onMounted } from "vue";
 import { useSessionStore } from '@/store/session';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from "vue-router";
+import { useToast } from "primevue/usetoast";
 
 const Router = useRouter();
+const toast = useToast();
 const { t } = useI18n({ useScope: "local" });
 
 onMounted(async () => {
-    await (useSessionStore()).logoutAsync();
+    const isRevoked = await (useSessionStore()).logoutAsync();
+    if (!isRevoked) {
+        // stays until closed, the user has to know about it
+        toast.add({ severity: "warn", summary: t("sessionStillActive"), detail: t("sessionStillActiveDetails") });
+    }
     await Router.push({ name: "Login" });
 });
 </script>
@@ -34,14 +40,18 @@ onMounted(async () => {
 <i18n locale="en">
 {
     "loggingoutYou": "Logging you out...",
-    "pleaseWait": "Please, wait a bit"
+    "pleaseWait": "Please, wait a bit",
+    "sessionStillActive": "The session can still be active",
+    "sessionStillActiveDetails": "You are signed out in this browser, but the server did not confirm it. Sign in and sign out again later to end the session."
 }
 </i18n>
 
 <i18n locale="uk">
 {
     "loggingoutYou": "Виходимо з Вашого профілю...",
-    "pleaseWait": "Будь ласка, зачекайте"
+    "pleaseWait": "Будь ласка, зачекайте",
+    "sessionStillActive": "Сеанс може бути досі активним",
+    "sessionStillActiveDetails": "Ви вийшли з профілю в цьому браузері, але сервер цього не підтвердив. Щоб завершити сеанс, пізніше увійдіть і вийдіть ще раз."
 }
 </i18n>
 

@@ -29,6 +29,10 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
 
         await CleanupOldTokensAsync();
 
+        await using var trx = await _database.BeginTransactionAsync();
+        // without it a token issued by a parallel login or refresh is not visible here and stays active
+        await _database.AcquireLockAsync(DatabaseLock.RefreshTokens, userId);
+
         await _database.RefreshTokens
             .Where(r => r.EmployeeId == userId)
             .Where(r => r.Revoked == null)
@@ -50,6 +54,7 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
         };
         _database.RefreshTokens.Add(rt);
         await _database.SaveChangesAsync();
+        await trx.CommitAsync();
     }
 
     public async Task<bool> UpdateAsync(string oldToken, string newToken, DateTime newExpires)
@@ -79,7 +84,8 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
         }
         
         await using var trx = await _database.BeginTransactionAsync();
-        // a parallel request with the same token waits here and then finds it revoked
+        await _database.AcquireLockAsync(DatabaseLock.RefreshTokens, oldRt.EmployeeId);
+        // a parallel refresh or login could have revoked the token while this request was waiting
         if (!await TryRevokeAsync(oldRt.Id, TokenRevokeReason.Replaced))
         {
             return false;
