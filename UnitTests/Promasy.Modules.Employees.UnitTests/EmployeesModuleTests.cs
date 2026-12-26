@@ -159,12 +159,13 @@ public class EmployeesModuleTests : IAsyncLifetime
 
     [Theory]
     [InlineData("UserName", "", "password")]
+    [InlineData("UserName", null, "password")]
     [InlineData("UserName", "USER1", "password")]
     [InlineData("Password", "new", "")]
     [InlineData("Password", "new", "1234567")]
-    public async Task User_name_and_password_are_validated(string property, string userName, string password)
+    public async Task User_name_and_password_are_validated(string property, string? userName, string password)
     {
-        await AssertInvalidAsync(await SendAsync(HttpMethod.Post, "", New with { UserName = userName, Password = password }), property);
+        await AssertInvalidAsync(await SendAsync(HttpMethod.Post, "", New with { UserName = userName!, Password = password }), property);
     }
 
     [Fact, Trait("Bug", "BUG-024")]

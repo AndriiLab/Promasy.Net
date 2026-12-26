@@ -57,6 +57,7 @@ internal class CreateEmployeeRequestValidator : AbstractPermissionsValidator<Cre
             .WithMessage(localizer["Phone must be unique"]);
 
         RuleFor(r => r.UserName)
+            .Cascade(CascadeMode.Stop)
             .NotEmpty()
             .MaximumLength(PersistenceConstant.FieldMini)
             .MustAsync(employeeRules.IsUserNameUniqueAsync)
