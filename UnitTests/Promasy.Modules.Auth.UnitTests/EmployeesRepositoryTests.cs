@@ -14,7 +14,7 @@ public class EmployeesRepositoryTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private EmployeesRepository Open() => new(_db.Open());
+    private EmployeesRepository Open() => new(_db.Open(), _db.User);
 
     [Fact]
     public async Task Employee_is_found_by_user_name_in_any_case()
@@ -73,16 +73,18 @@ public class EmployeesRepositoryTests : IDisposable
         Assert.Equal(("new hash", null), (employee.Password, employee.Salt));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-023")]
+    [Fact, Trait("Bug", "BUG-023")]
     public async Task New_password_ends_the_other_sessions()
     {
         var expires = DateTime.UtcNow.AddDays(1);
         _db.User.Authenticated = true;
         await OpenTokens().CreateAsync("token", 2, expires);
+        await OpenTokens().CreateAsync("other", 3, expires);
 
         await Open().SetEmployeePasswordAsync(2, "new hash");
 
         Assert.False(await OpenTokens().UpdateAsync("token", "new token", expires));
+        Assert.True(await OpenTokens().UpdateAsync("other", "new other", expires));
 
         RefreshTokenRepository OpenTokens() =>
             new(_db.Open(), _db.User, Microsoft.Extensions.Logging.Abstractions.NullLogger<RefreshTokenRepository>.Instance);

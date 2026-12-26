@@ -58,17 +58,16 @@ internal static class OrganizationSeed
             throw new Exception("Default Administrator password cannot be empty");
         }
 
-        var employee = context.Employees.FirstOrDefault(e =>
-                           e.UserName == settings.AdministratorUsername && e.SubDepartmentId == subDepartment.Id)
+        // user names are unique, and the administrator could have been moved to another sub-department
+        var employee = context.Employees.FirstOrDefault(e => e.UserName == settings.AdministratorUsername.ToLower())
                        ?? CreateAdministrator(context, settings.AdministratorUsername, settings.AdministratorPassword,
-                           subDepartment.Id);
+                           subDepartment.Id, organization.Id);
 
         organization.CreatorId = employee.Id;
         department.CreatorId = employee.Id;
         subDepartment.CreatorId = employee.Id;
         subDepartment.OrganizationId = organization.Id;
         employee.CreatorId = employee.Id;
-        employee.OrganizationId = organization.Id;
         context.SaveChanges();
     }
 
@@ -126,7 +125,8 @@ internal static class OrganizationSeed
         return subDepartment;
     }
 
-    private static Employee CreateAdministrator(PromasyContext context, string username, string password, int subDepartmentId)
+    private static Employee CreateAdministrator(PromasyContext context, string username, string password, int subDepartmentId,
+        int organizationId)
     {
         var role = context.Roles.First(r => r.Name == RoleName.Administrator);
         var employee = new Employee
@@ -139,6 +139,7 @@ internal static class OrganizationSeed
             PrimaryPhone = string.Empty,
             Password = PasswordHelper.Hash(password),
             SubDepartmentId = subDepartmentId,
+            OrganizationId = organizationId,
             Roles = new List<Role> { role }
         };
 

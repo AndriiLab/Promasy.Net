@@ -24,7 +24,7 @@ public class FinanceSubDepartmentsTests : FinancesTestBase
         Assert.Equal((100, 100, 100), Amounts(items[1], "left"));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-027")]
+    [Fact, Trait("Bug", "BUG-027")]
     public async Task List_can_be_searched()
     {
         var source = Db.Data.AddFinanceSource().Id;
@@ -32,6 +32,9 @@ public class FinanceSubDepartmentsTests : FinancesTestBase
         Db.Data.AddFinanceSubDepartment(source, 3);
 
         Assert.Single(await GetListAsync($"/finances/{source}/sub-departments?search=department%203"));
+        Assert.Equal(3, (await GetListAsync($"/finances/{source}/sub-departments?search=DEPARTMENT%202")).Single()
+            .GetProperty("subDepartmentId").GetInt32());
+        Assert.Empty(await GetListAsync($"/finances/{source}/sub-departments?search=nothing"));
     }
 
     [Fact, Trait("Bug", "BUG-028")]

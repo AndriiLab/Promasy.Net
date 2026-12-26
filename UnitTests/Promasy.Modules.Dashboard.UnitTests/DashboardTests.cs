@@ -76,7 +76,7 @@ public class DashboardTests : IDisposable
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Open().GetFundingLeftAsync(0, Year));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-013")]
+    [Fact, Trait("Bug", "BUG-013")]
     public async Task Spending_of_the_last_month_is_returned_when_nothing_is_left()
     {
         _db.Data.AddOrder(_budgetId, o => o.Amount = 50);
@@ -84,7 +84,7 @@ public class DashboardTests : IDisposable
         Assert.Equal(new DashboardCountsDto<decimal>(0, -500), await Open().GetFundingLeftAsync(OrderType.Material, Year));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-014")]
+    [Fact, Trait("Bug", "BUG-014")]
     public async Task Budget_belongs_to_the_year_of_its_finance_source()
     {
         // entered now for the next year

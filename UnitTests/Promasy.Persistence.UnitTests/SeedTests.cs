@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Promasy.Application.Security;
 using Promasy.Domain.Employees;
+using Promasy.Domain.Organizations;
 using Promasy.Persistence.Context;
 using Promasy.Persistence.Seed;
 using Promasy.Tests.Common.Database;
@@ -63,7 +64,7 @@ public class SeedTests : IDisposable
         AssertOneOfEach();
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-001")]
+    [Fact, Trait("Bug", "BUG-001")]
     public void Second_start_adds_nothing_when_the_username_has_capital_letters()
     {
         var settings = CreateSettings();
@@ -72,6 +73,25 @@ public class SeedTests : IDisposable
         Seed(settings);
 
         AssertOneOfEach();
+    }
+
+    [Fact]
+    public void Second_start_keeps_an_administrator_who_was_moved()
+    {
+        Seed(CreateSettings());
+        var id = _db.Data.Use(c =>
+        {
+            var employee = c.Employees.Include(e => e.SubDepartment).Single();
+            employee.SubDepartment = new SubDepartment
+            {
+                Name = "Other", DepartmentId = employee.SubDepartment.DepartmentId, OrganizationId = employee.OrganizationId
+            };
+            return employee.Id;
+        });
+
+        Seed(CreateSettings());
+
+        Assert.Equal((id, "Other"), _db.Data.Use(c => c.Employees.Select(e => new ValueTuple<int, string>(e.Id, e.SubDepartment.Name)).Single()));
     }
 
     [Fact]

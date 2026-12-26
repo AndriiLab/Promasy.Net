@@ -19,6 +19,10 @@ public interface IDatabase
 {
     DbSet<Role> Roles { get; }
     DbSet<Employee> Employees { get; }
+    /// <summary>
+    /// Not limited to the organization of the signed-in user. Only for checks which concern all organizations.
+    /// </summary>
+    IQueryable<Employee> EmployeesOfAllOrganizations { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<Address> Addresses { get; }
     DbSet<Unit> Units { get; }

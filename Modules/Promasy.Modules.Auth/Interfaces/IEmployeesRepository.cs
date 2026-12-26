@@ -16,7 +16,7 @@ internal interface IEmployeesRepository : IRepository
     /// </summary>
     Task<Claim[]?> GetEmployeeClaimsByIdAsync(int id);
     /// <summary>
-    /// Stores the new hash and removes the legacy salt. Does nothing for an unknown employee.
+    /// Stores the new hash, removes the legacy salt and revokes the refresh tokens of the employee. Does nothing for an unknown employee.
     /// </summary>
     Task SetEmployeePasswordAsync(int id, string hash);
 }

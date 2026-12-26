@@ -23,7 +23,7 @@ internal interface IEmployeeRules : IRules<Employee>
     /// </summary>
     Task<bool> IsPhoneUniqueAsync(string phone, int id, CancellationToken ct);
     /// <summary>
-    /// Returns true when no employee of the organization has the user name in any case.
+    /// Returns true when no employee of any organization has the user name in any case: it is the only thing used to sign in.
     /// </summary>
     Task<bool> IsUserNameUniqueAsync(string userName, CancellationToken ct);
     /// <summary>
@@ -32,7 +32,7 @@ internal interface IEmployeeRules : IRules<Employee>
     bool CanHaveRoles(RoleName[] roles);
     /// <summary>
     /// Returns true when the current user may give the roles to the employee: an administrator gives any, others only keep
-    /// the present roles or change them to User.
+    /// some of the present roles or change them to User.
     /// </summary>
     Task<bool> CanHaveRolesAsync(RoleName[] roles, int id, CancellationToken ct);
     /// <summary>

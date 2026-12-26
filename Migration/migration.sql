@@ -248,6 +248,9 @@ FROM promasy.subdepartments S
          JOIN "PromasyCore"."Departments" D ON D.OldId = S.dep_id
 ORDER BY S.id;
 
+-- the new application ignores the case of the user name, so names which differ only by case are duplicates:
+-- the last changed active account keeps the name, the others get their original id as a suffix. The names must be unique
+-- already here because of the index
 INSERT INTO "PromasyCore"."Employees" ("CreatedDate", "ModifiedDate", "Deleted", OldId, "FirstName", "MiddleName",
     "LastName", "PrimaryPhone", "ReservePhone", "SubDepartmentId", "UserName", "Email", "CreatorId", "Password", "Salt",
     "OrganizationId")
@@ -261,7 +264,11 @@ SELECT E.created_date AT TIME ZONE 'Europe/Kiev',
        TRANSLATE(E.phone_main, '+- ()', ''),
        NULLIF(TRANSLATE(E.phone_reserve, '+- ()', ''), ''),
        SD."Id",
-       LOWER(TRIM(E.login)),
+       LOWER(TRIM(E.login)) || CASE
+           WHEN row_number() OVER (PARTITION BY LOWER(TRIM(E.login))
+               ORDER BY E.active IS NOT TRUE, COALESCE(E.modified_date, E.created_date) DESC, E.id DESC) > 1
+               THEN '.' || E.id
+           ELSE '' END,
        LOWER(TRIM(E.email)),
        0,
        E.password,
@@ -271,28 +278,20 @@ FROM promasy.employees E
          JOIN "PromasyCore"."SubDepartments" SD ON SD.OldId = E.subdep_id
 ORDER BY E.id;
 
--- the new application ignores the case of the user name, so names which differ only by case are duplicates:
--- the last changed active account keeps the name
 DO
 $$
 DECLARE
     duplicate record;
 BEGIN
     FOR duplicate IN
-        SELECT SQ."Id", SQ."UserName" AS UserName, SQ.OldId
-        FROM (SELECT E."Id",
-                     E."UserName",
-                     E.OldId,
-                     row_number() OVER (PARTITION BY E."UserName"
-                         ORDER BY E."Deleted", COALESCE(E."ModifiedDate", E."CreatedDate") DESC, E.OldId DESC) AS Position
-              FROM "PromasyCore"."Employees" E) SQ
-        WHERE SQ.Position > 1
+        SELECT E.OldId, E."UserName" AS NewName, LOWER(TRIM(O.login)) AS OldName
+        FROM "PromasyCore"."Employees" E
+                 JOIN promasy.employees O ON O.id = E.OldId
+        WHERE E."UserName" <> LOWER(TRIM(O.login))
+        ORDER BY E.OldId
         LOOP
-            UPDATE "PromasyCore"."Employees"
-            SET "UserName" = duplicate.UserName || '.' || duplicate.OldId
-            WHERE "Id" = duplicate."Id";
-            RAISE NOTICE 'Duplicate user name "%": the account with the original id % is renamed to "%.%"',
-                duplicate.UserName, duplicate.OldId, duplicate.UserName, duplicate.OldId;
+            RAISE NOTICE 'Duplicate user name "%": the account with the original id % is renamed to "%"',
+                duplicate.OldName, duplicate.OldId, duplicate.NewName;
         END LOOP;
 END;
 $$;

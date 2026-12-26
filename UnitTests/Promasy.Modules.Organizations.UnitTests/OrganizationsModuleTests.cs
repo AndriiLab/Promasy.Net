@@ -231,7 +231,7 @@ public class OrganizationsModuleTests : IAsyncLifetime
         }
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-016")]
+    [Fact, Trait("Bug", "BUG-016")]
     public async Task Name_of_a_new_department_differs_from_all_others()
     {
         // the department has the same id as the organization

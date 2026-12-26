@@ -54,8 +54,8 @@ internal class EmployeesRepository : IEmployeeRules, IEmployeesRepository
 
     public async Task<bool> IsUserNameUniqueAsync(string userName, CancellationToken ct)
     {
-        return await _database.Employees
-            .AnyAsync(e => EF.Functions.ILike(e.UserName, userName), ct) == false;
+        // user names are stored in lower case
+        return !await _database.EmployeesOfAllOrganizations.AnyAsync(e => e.UserName == userName.ToLower(), ct);
     }
 
     public bool CanHaveRoles(RoleName[] roles)
@@ -77,7 +77,7 @@ internal class EmployeesRepository : IEmployeeRules, IEmployeesRepository
             .Select(r => r.Name)
             .ToListAsync(ct);
 
-        return !existingRoles.Except(roles).Any() || roles.All(r => r == RoleName.User);
+        return !roles.Except(existingRoles).Any() || roles.All(r => r == RoleName.User);
     }
 
     public async Task<bool> CanHaveSubDepartmentAsync(int subDepartmentId, int id, CancellationToken ct)
@@ -185,7 +185,7 @@ internal class EmployeesRepository : IEmployeeRules, IEmployeesRepository
         entity.ReservePhone = employee.ReservePhone;
         entity.SubDepartmentId = employee.SubDepartmentId;
 
-        if (entity.Roles.Select(r => r.Name).Except(employee.Roles).Any())
+        if (!entity.Roles.Select(r => r.Name).ToHashSet().SetEquals(employee.Roles))
         {
             var roles = await _database.Roles
                 .Where(r => employee.Roles.Contains(r.Name))

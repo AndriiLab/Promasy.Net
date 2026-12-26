@@ -167,11 +167,15 @@ public class EmployeesModuleTests : IAsyncLifetime
         await AssertInvalidAsync(await SendAsync(HttpMethod.Post, "", New with { UserName = userName, Password = password }), property);
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-024")]
+    [Fact, Trait("Bug", "BUG-024")]
     public async Task User_name_is_unique_in_all_organizations()
     {
         // user4 works in the other organization, and the user name alone is used to sign in
-        await AssertInvalidAsync(await SendAsync(HttpMethod.Post, "", New with { UserName = "user4" }), "UserName");
+        await AssertInvalidAsync(await SendAsync(HttpMethod.Post, "", New with { UserName = "USER4" }), "UserName");
+        Assert.ThrowsAny<DbUpdateException>(() => _db.Data.Use(c => c.Employees.Single(e => e.Id == 2).UserName = "user4"));
+
+        _db.Data.Use(c => c.Employees.Single(e => e.Id == 4).Deleted = true);
+        Assert.Equal(HttpStatusCode.Created, (await SendAsync(HttpMethod.Post, "", New with { UserName = "user4" })).StatusCode);
     }
 
     [Fact, Trait("Bug", "BUG-019")]
@@ -231,7 +235,7 @@ public class EmployeesModuleTests : IAsyncLifetime
         Assert.True(Open().CanHaveRoles([RoleName.User]));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-020")]
+    [Fact, Trait("Bug", "BUG-020")]
     public async Task Administrator_gives_a_role_to_an_employee_without_roles()
     {
         var id = _db.Data.AddEmployee().Id;
@@ -241,7 +245,7 @@ public class EmployeesModuleTests : IAsyncLifetime
         Assert.Equal([RoleName.User], Get(id).Roles.Select(r => r.Name));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-020")]
+    [Fact, Trait("Bug", "BUG-020")]
     public async Task Employee_without_roles_cannot_choose_one()
     {
         var id = _db.Data.AddEmployee().Id;

@@ -27,9 +27,8 @@ internal class CreateDepartmentRequestValidator : AbstractPermissionsValidator<C
             .MustAsync(organizationRules.IsExistsAsync)
             .WithMessage(localizer["Organization does not exist"]);
 
-        RuleFor(_ => _)
-            .MustAsync((r, t) => rules.IsNameUniqueAsync(r.Name, r.OrganizationId, t))
-            .WithName(nameof(CreateDepartmentRequest.Name))
+        RuleFor(r => r.Name)
+            .MustAsync(rules.IsNameUniqueAsync)
             .WithMessage(localizer["Name must be unique"]);
     }
 }

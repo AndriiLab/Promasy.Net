@@ -18,7 +18,7 @@ namespace Promasy.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("PromasyCore")
-                .HasAnnotation("ProductVersion", "7.0.4")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityAlwaysColumns(modelBuilder);
@@ -51,6 +51,139 @@ namespace Promasy.Persistence.Migrations
                     b.HasIndex("OrdersId");
 
                     b.ToTable("OrderOrderGroups", "PromasyCore");
+                });
+
+            modelBuilder.Entity("Promasy.Application.Persistence.Views.FinanceSourceView", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CreatorId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly>("End")
+                        .HasColumnType("date");
+
+                    b.Property<int>("FundType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Kpkvk")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("LeftEquipment")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("LeftMaterials")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("LeftServices")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ModifierId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Start")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("TotalEquipment")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("TotalMaterials")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("TotalServices")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("UnassignedEquipment")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("UnassignedMaterials")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("UnassignedServices")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("Id");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("VW_FinanceSources", "PromasyCore");
+                });
+
+            modelBuilder.Entity("Promasy.Application.Persistence.Views.FinanceSubDepartmentsView", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CreatorId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("FinanceSourceId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("LeftEquipment")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("LeftMaterials")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("LeftServices")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ModifierId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SubDepartmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TotalEquipment")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("TotalMaterials")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("TotalServices")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FinanceSourceId");
+
+                    b.HasIndex("SubDepartmentId");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("VW_FinanceSubDepartments", "PromasyCore");
                 });
 
             modelBuilder.Entity("Promasy.Domain.Employees.Employee", b =>
@@ -134,6 +267,10 @@ namespace Promasy.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("SubDepartmentId");
+
+                    b.HasIndex("UserName")
+                        .IsUnique()
+                        .HasFilter("\"Deleted\" = false");
 
                     b.ToTable("Employees", "PromasyCore");
                 });
@@ -871,139 +1008,6 @@ namespace Promasy.Persistence.Migrations
                     b.ToTable("SubDepartments", "PromasyCore");
                 });
 
-            modelBuilder.Entity("Promasy.Domain.Persistence.Views.FinanceSourceView", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("CreatorId")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("Deleted")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateOnly>("End")
-                        .HasColumnType("date");
-
-                    b.Property<int>("FundType")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Kpkvk")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<decimal>("LeftEquipment")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("LeftMaterials")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("LeftServices")
-                        .HasColumnType("numeric");
-
-                    b.Property<DateTime?>("ModifiedDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int?>("ModifierId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Number")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("OrganizationId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateOnly>("Start")
-                        .HasColumnType("date");
-
-                    b.Property<decimal>("TotalEquipment")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("TotalMaterials")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("TotalServices")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("UnassignedEquipment")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("UnassignedMaterials")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("UnassignedServices")
-                        .HasColumnType("numeric");
-
-                    b.HasKey("Id");
-
-                    b.ToTable((string)null);
-
-                    b.ToView("VW_FinanceSources", "PromasyCore");
-                });
-
-            modelBuilder.Entity("Promasy.Domain.Persistence.Views.FinanceSubDepartmentsView", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("CreatorId")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("Deleted")
-                        .HasColumnType("boolean");
-
-                    b.Property<int>("FinanceSourceId")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("LeftEquipment")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("LeftMaterials")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("LeftServices")
-                        .HasColumnType("numeric");
-
-                    b.Property<DateTime?>("ModifiedDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int?>("ModifierId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("SubDepartmentId")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("TotalEquipment")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("TotalMaterials")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("TotalServices")
-                        .HasColumnType("numeric");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("FinanceSourceId");
-
-                    b.HasIndex("SubDepartmentId");
-
-                    b.ToTable((string)null);
-
-                    b.ToView("VW_FinanceSubDepartments", "PromasyCore");
-                });
-
             modelBuilder.Entity("Promasy.Domain.Suppliers.Supplier", b =>
                 {
                     b.Property<int>("Id")
@@ -1127,6 +1131,25 @@ namespace Promasy.Persistence.Migrations
                         .HasForeignKey("OrdersId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Promasy.Application.Persistence.Views.FinanceSubDepartmentsView", b =>
+                {
+                    b.HasOne("Promasy.Domain.Finances.FinanceSource", "FinanceSource")
+                        .WithMany()
+                        .HasForeignKey("FinanceSourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Promasy.Domain.Organizations.SubDepartment", "SubDepartment")
+                        .WithMany()
+                        .HasForeignKey("SubDepartmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FinanceSource");
+
+                    b.Navigation("SubDepartment");
                 });
 
             modelBuilder.Entity("Promasy.Domain.Employees.Employee", b =>
@@ -1265,25 +1288,6 @@ namespace Promasy.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Department");
-                });
-
-            modelBuilder.Entity("Promasy.Domain.Persistence.Views.FinanceSubDepartmentsView", b =>
-                {
-                    b.HasOne("Promasy.Domain.Finances.FinanceSource", "FinanceSource")
-                        .WithMany()
-                        .HasForeignKey("FinanceSourceId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Promasy.Domain.Organizations.SubDepartment", "SubDepartment")
-                        .WithMany()
-                        .HasForeignKey("SubDepartmentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("FinanceSource");
-
-                    b.Navigation("SubDepartment");
                 });
 
             modelBuilder.Entity("Promasy.Domain.Vocabulary.Cpv", b =>

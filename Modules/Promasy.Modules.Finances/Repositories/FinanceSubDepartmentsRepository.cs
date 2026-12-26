@@ -120,6 +120,11 @@ internal class FinanceSubDepartmentsRepository : IFinanceSubDepartmentRules, IFi
         var query = _database.FinanceSubDepartmentsWithSpendView
             .AsNoTracking()
             .Where(f => f.FinanceSourceId == financeSourceId);
+        if (!string.IsNullOrEmpty(request.Search))
+        {
+            query = query.Where(f => EF.Functions.ILike(f.SubDepartment.Name, $"%{request.Search}%") ||
+                                     EF.Functions.ILike(f.SubDepartment.Department.Name, $"%{request.Search}%"));
+        }
 
         return query
             .PaginateAsync(request,
