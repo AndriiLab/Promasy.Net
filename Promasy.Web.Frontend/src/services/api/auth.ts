@@ -2,15 +2,18 @@ import { ErrorApiResponse, Response, Fetch } from "@/utils/fetch-utils";
 import {PermissionAction} from "@/constants/PermissionActionEnum";
 import {PermissionCondition} from "@/constants/PermissionConditionEnum";
 
+// a stalled request must not keep the other tabs waiting for the session lock
+const timeoutMs = 15_000;
+
 export default {
   authUser(userData: AuthUserRequest): Promise<Response<AuthUserResponse, ErrorApiResponse>> {
-    return Fetch.Post<AuthUserResponse, ErrorApiResponse>("/api/auth", { body: JSON.stringify(userData) });
+    return Fetch.Post<AuthUserResponse, ErrorApiResponse>("/api/auth", { body: JSON.stringify(userData), signal: AbortSignal.timeout(timeoutMs) });
   },
   refreshToken(): Promise<Response<AuthUserResponse, ErrorApiResponse>> {
-    return Fetch.Get<AuthUserResponse, ErrorApiResponse>("/api/auth/refresh");
+    return Fetch.Get<AuthUserResponse, ErrorApiResponse>("/api/auth/refresh", { signal: AbortSignal.timeout(timeoutMs) });
   },
   revokeToken(): Promise<Response<string, ErrorApiResponse>> {
-    return Fetch.Post<string, ErrorApiResponse>("/api/auth/revoke");
+    return Fetch.Post<string, ErrorApiResponse>("/api/auth/revoke", { signal: AbortSignal.timeout(timeoutMs) });
   },
   getPermissions(): Promise<Response<PermissionsResponse, ErrorApiResponse>> {
     return Fetch.Get<PermissionsResponse, ErrorApiResponse>("/api/auth/permissions");

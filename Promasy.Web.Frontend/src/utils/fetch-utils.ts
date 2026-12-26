@@ -35,7 +35,8 @@ export const Fetch = {
   },
 };
 
-const nonRetryUrls = [ "/api/auth/refresh", "/api/auth/revoke", "/api/auth/permissions" ];
+// the session store handles their failures
+const sessionUrls = [ "/api/auth/refresh", "/api/auth/revoke", "/api/auth/permissions" ];
 
 async function typedFetchAsync<TOkResponse, TErrorResponse>(
   method: string,
@@ -60,10 +61,18 @@ async function typedFetchAsync<TOkResponse, TErrorResponse>(
   if (fetchResponse.ok) {
     response.data = await readBodyAsync(fetchResponse) as TOkResponse;
   } else if (fetchResponse.status === 401) {
-    if (retry && user && nonRetryUrls.every(u => u !== input) && await refreshTokenAsync(user.token)) {
+    if (sessionUrls.some(u => u === input)) {
+      return response;
+    }
+    if (retry && user && await refreshTokenAsync(user.token)) {
       return typedFetchAsync<TOkResponse, TErrorResponse>(method, input, init, false, readBodyAsync);
     }
-    await Router.push({ name: "Logout" });
+    if (!useSessionStore().user) {
+      await Router.push({ name: "Login" });
+    } else if (!retry) {
+      // the server does not accept a token which it has just issued
+      await Router.push({ name: "Logout" });
+    }
   } else {
     response.error = await safeReadJsonBodyAsync(fetchResponse) as TErrorResponse;
   }

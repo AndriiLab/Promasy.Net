@@ -13,12 +13,14 @@ import { useSessionStore } from "./store/session";
 import { isTokenExpired } from "./utils/token-utils";
 import LocalStore, { keys } from "./services/local-store";
 import { useI18n } from "vue-i18n";
+import { useRouter } from "vue-router";
 
 initStores();
 
 const sessionStore = useSessionStore();
 const { locale } = useI18n();
 const primeVue = usePrimeVue();
+const router = useRouter();
 // pages read the permissions while rendering, so they wait until the stored session is restored
 const isSessionReady = ref(false);
 
@@ -64,6 +66,9 @@ async function initUserAsync() {
     sessionStore.loginWithToken(token);
     if (isTokenExpired(token)) {
       await sessionStore.refreshTokenAsync();
+      if (!sessionStore.user) {
+        await router.push({ name: "Login" });
+      }
     } else {
       await sessionStore.loadPermissionsAsync();
     }

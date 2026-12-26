@@ -8,12 +8,45 @@ import {PermissionCondition} from "@/constants/PermissionConditionEnum";
 import {PermissionAction} from "@/constants/PermissionActionEnum";
 
 let activeRefresh: Promise<boolean> | undefined;
+let activeLogout: Promise<void> | undefined;
+// changes when a session starts or ends, so an operation of an old session does not affect a newer one
+let sessionNumber = 0;
 
-function withRefreshLock<T>(action: () => Promise<T>): Promise<T> {
-  // Web Locks are available only in secure contexts
-  return "locks" in navigator
-    ? navigator.locks.request("promasy-token-refresh", action) as Promise<T>
-    : action();
+// Web Locks are available only in secure contexts
+const hasWebLocks = "locks" in navigator;
+const maxLockWaitMs = 5_000;
+
+/**
+ * Login, refresh and logout replace the same refresh token cookie, so only one of them runs at a time in all tabs.
+ * @param maxWaitMs the action runs without the lock when another tab does not release it in this time
+ */
+async function withSessionLock<T>(action: () => Promise<T>, maxWaitMs?: number): Promise<T> {
+  if (!hasWebLocks) {
+    return action();
+  }
+  let isStarted = false;
+  try {
+    return await navigator.locks.request(
+      "promasy-token-refresh",
+      { signal: maxWaitMs ? AbortSignal.timeout(maxWaitMs) : undefined },
+      () => {
+        isStarted = true;
+        return action();
+      }) as T;
+  } catch (err) {
+    if (isStarted) {
+      throw err;
+    }
+    return action();
+  }
+}
+
+/**
+ * Returns a token which another tab has stored instead of the rejected one
+ */
+function getTokenOfAnotherTab(rejectedToken: string | undefined): string | undefined {
+  const token = LocalStore.get(keys.token);
+  return token && token !== rejectedToken && !isTokenExpired(token) ? token : undefined;
 }
 
 export const useSessionStore = defineStore("session", {
@@ -38,17 +71,24 @@ export const useSessionStore = defineStore("session", {
       this.year = year;
     },
     async loginAsync(username: string, password: string, rememberMe: boolean) {
-      const response = await AuthApi.authUser({
-        user: username,
-        password: password,
-      });
+      const response = await withSessionLock(async () => {
+        const response = await AuthApi.authUser({
+          user: username,
+          password: password,
+        });
+        if (response.success) {
+          rememberMe ? LocalStore.allow() : LocalStore.disable();
+        }
+        if (response.data?.token) {
+          sessionNumber++;
+          this.loginWithToken(response.data.token);
+        }
+        return response;
+      }, maxLockWaitMs);
       if (!response.success) {
         throw response.error;
       }
-      rememberMe ? LocalStore.allow() : LocalStore.disable();
-
       if (response.data?.token) {
-        this.loginWithToken(response.data.token);
         await this.loadPermissionsAsync();
       }
     },
@@ -56,38 +96,62 @@ export const useSessionStore = defineStore("session", {
      * Replaces the access token. A refresh token can be used only once and its reuse revokes the session,
      * so concurrent callers share one refresh.
      * @param rejectedToken token which was not accepted by the server, the current one by default
-     * @returns false when the session is over
+     * @returns false when there is no new token. The session is over only if the server has refused to refresh it,
+     * then there is no user anymore.
      */
     async refreshTokenAsync(rejectedToken?: string): Promise<boolean> {
       rejectedToken ??= this.user?.token;
-      if (this.user && this.user.token !== rejectedToken) {
+      if (!this.user) {
+        return false;
+      }
+      if (this.user.token !== rejectedToken) {
         return true;
       }
       activeRefresh ??= this.replaceTokenAsync(rejectedToken).finally(() => { activeRefresh = undefined; });
       return activeRefresh;
     },
     async replaceTokenAsync(rejectedToken: string | undefined): Promise<boolean> {
-      const token = await withRefreshLock(async () => {
+      const session = sessionNumber;
+      const { token, isOver } = await withSessionLock(async (): Promise<{ token?: string, isOver?: boolean }> => {
         // another tab could have refreshed the token while this one was waiting
-        const storedToken = LocalStore.get(keys.token);
-        if (storedToken && storedToken !== rejectedToken && !isTokenExpired(storedToken)) {
-          return storedToken;
+        const token = getTokenOfAnotherTab(rejectedToken);
+        if (token) {
+          return { token };
         }
+        const wasStored = !!LocalStore.get(keys.token);
         const response = await AuthApi.refreshToken();
-        const newToken = response.success ? response.data!.token : undefined;
-        if (newToken) {
-          // store the token before the next tab gets the lock
-          LocalStore.set(keys.token, newToken);
+        if (session !== sessionNumber) {
+          return {};
         }
-        return newToken;
+        if (!response.success) {
+          // without the lock another tab could have been faster
+          return { token: getTokenOfAnotherTab(rejectedToken), isOver: response.status === 401 };
+        }
+        if (hasWebLocks && wasStored && !LocalStore.get(keys.token)) {
+          // the user has signed out in another tab, do not bring the session back
+          return { isOver: true };
+        }
+        const newToken = response.data!.token;
+        // store the token before the next tab gets the lock
+        LocalStore.set(keys.token, newToken);
+        return { token: newToken };
       });
-      if (!token) {
-        await this.logoutAsync();
+      if (session !== sessionNumber) {
         return false;
       }
-      this.loginWithToken(token);
-      await this.loadPermissionsAsync();
-      return true;
+      if (token) {
+        this.loginWithToken(token);
+        await this.loadPermissionsAsync();
+        return true;
+      }
+      if (isOver) {
+        // the server has already refused the refresh token, so there is nothing to revoke
+        if (LocalStore.get(keys.token) === rejectedToken) {
+          LocalStore.remove(keys.token);
+        }
+        this.endSession();
+      }
+      return false;
     },
     loginWithToken(token: string) {
       const decodedToken = jwtDecode<Record<string, string>>(token);
@@ -110,18 +174,35 @@ export const useSessionStore = defineStore("session", {
       LocalStore.set(keys.token, token);
       LocalStore.set(keys.language, this.locale);
     },
-    async logoutAsync() {
+    endSession() {
+      sessionNumber++;
+      this.user = undefined;
+    },
+    /**
+     * Ends the session on the server too. Only for a logout by the user.
+     */
+    async logoutAsync(): Promise<void> {
+      activeLogout ??= this.revokeSessionAsync().finally(() => { activeLogout = undefined; });
+      return activeLogout;
+    },
+    async revokeSessionAsync() {
+      const session = sessionNumber;
       LocalStore.remove(keys.token);
       // a refresh which is still running would leave a new token active
-      await withRefreshLock(async () => {
+      await withSessionLock(async () => {
+        if (session !== sessionNumber) {
+          return;
+        }
         try {
           await AuthApi.revokeToken();
         } finally {
-          // the refresh could have stored a new token in the meantime
-          LocalStore.remove(keys.token);
+          if (session === sessionNumber) {
+            // the refresh could have stored a new token in the meantime
+            LocalStore.remove(keys.token);
+            this.endSession();
+          }
         }
-      });
-      this.user = undefined;
+      }, maxLockWaitMs);
     },
     async loadPermissionsAsync() {
       const response = await AuthApi.getPermissions();
