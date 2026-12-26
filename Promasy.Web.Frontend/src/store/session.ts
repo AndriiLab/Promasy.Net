@@ -11,10 +11,11 @@ let activeRefresh: Promise<boolean> | undefined;
 let activeLogout: Promise<boolean> | undefined;
 // changes when a session starts or ends, so an operation of an old session does not affect a newer one
 let sessionNumber = 0;
+let loginNumber = 0;
 
 // Web Locks are available only in secure contexts
 const hasWebLocks = "locks" in navigator;
-const maxLockWaitMs = 5_000;
+const maxLogoutWaitMs = 5_000;
 
 /**
  * Login, refresh and logout replace the same refresh token cookie, so only one of them runs at a time in all tabs.
@@ -93,10 +94,12 @@ export const useSessionStore = defineStore("session", {
         }
         if (response.data?.token) {
           sessionNumber++;
+          loginNumber++;
           this.loginWithToken(response.data.token);
         }
         return response;
-      }, maxLockWaitMs);
+        // no time limit: a late response of a refresh in another tab would replace the cookie of the new session
+      });
       if (!response.success) {
         throw response.error;
       }
@@ -131,16 +134,19 @@ export const useSessionStore = defineStore("session", {
           return { token };
         }
         const wasStored = !!LocalStore.get(keys.token);
-        const response = await AuthApi.refreshToken();
+        // no answer from the server is handled as its failure
+        const response = await AuthApi.refreshToken().catch(() => undefined);
         if (session !== sessionNumber) {
           return {};
         }
-        if (!response.success) {
+        if (!response?.success) {
           // without the lock another tab could have been faster
-          return { token: getTokenOfAnotherTab(rejectedToken), isOver: response.status === 401 };
+          return { token: getTokenOfAnotherTab(rejectedToken), isOver: response?.status === 401 };
         }
         if (hasWebLocks && wasStored && !LocalStore.get(keys.token)) {
-          // the user has signed out in another tab, do not bring the session back
+          // The user has signed out in the meantime, do not bring the session back. The token is revoked here too,
+          // the tab which waits for the lock to do it can be closed already.
+          await revokeTokenAsync();
           return { isOver: true };
         }
         const newToken = response.data!.token;
@@ -157,7 +163,7 @@ export const useSessionStore = defineStore("session", {
         return true;
       }
       if (isOver) {
-        // the server has already refused the refresh token, so there is nothing to revoke
+        // the refresh token is refused or revoked, so there is nothing to revoke
         if (LocalStore.get(keys.token) === rejectedToken) {
           LocalStore.remove(keys.token);
         }
@@ -199,21 +205,22 @@ export const useSessionStore = defineStore("session", {
       return activeLogout;
     },
     async revokeSessionAsync(): Promise<boolean> {
-      const session = sessionNumber;
+      // Only a newer login makes the logout unnecessary. A refresh can also end the session while this one waits.
+      const login = loginNumber;
       LocalStore.remove(keys.token);
       // a refresh which is still running would leave a new token active
       return withSessionLock(async () => {
-        if (session !== sessionNumber) {
+        if (login !== loginNumber) {
           return true;
         }
         const isRevoked = await revokeTokenAsync() || await revokeTokenAsync();
-        if (session === sessionNumber) {
+        if (login === loginNumber) {
           // the refresh could have stored a new token in the meantime
           LocalStore.remove(keys.token);
           this.endSession();
         }
         return isRevoked;
-      }, maxLockWaitMs);
+      }, maxLogoutWaitMs);
     },
     async loadPermissionsAsync() {
       const response = await AuthApi.getPermissions();

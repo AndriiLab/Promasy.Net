@@ -31,7 +31,7 @@
               </div>
               <span class="font-medium no-underline ml-2 text-right cursor-pointer text-primary">{{ t('forgotPassword') }}</span>
             </div>
-            <Button :label="t('signIn')" class="w-full" @click="submitLogin"></Button>
+            <Button :label="t('signIn')" class="w-full" :loading="isSubmitting" @click="submitLogin"></Button>
 
             <div class="mt-8 text-center">
               <label for="language" class="mr-3">{{ t('language') }}</label>
@@ -65,6 +65,7 @@ const model = reactive({
   password: "",
   rememberMe: !!LocalStore.get(keys.allowStore),
 });
+const isSubmitting = ref(false);
 const externalErrors = ref({} as Record<string, string[]>);
 const rules = computed(() => {
   return {
@@ -77,6 +78,7 @@ const v$ = useVuelidate(rules, model, { $lazy: true });
 async function submitLogin() {
   const isFormCorrect = await v$.value.$validate();
   if (!isFormCorrect) return;
+  isSubmitting.value = true;
   try {
     await sessionStore.loginAsync(model.username, model.password, model.rememberMe);
     await Router.push(sessionStore.getLastUrl);
@@ -84,6 +86,8 @@ async function submitLogin() {
     const apiErr = err as ErrorApiResponse;
     externalErrors.value = {} as Record<string, string[]>;
     processError(apiErr, (errs) => { externalErrors.value = errs });
+  } finally {
+    isSubmitting.value = false;
   }
 }
 </script>

@@ -20,6 +20,8 @@
   "language": "Language",
   "createPdfFile": "Create PDF File",
   "goBack": "Go Back",
+  "sessionNotRefreshed": "The server is not available now. Try again a bit later.",
+  "tryAgain": "Try Again",
   "queryYear": "Query Year",
   "department": "Department | Departments",
   "sub-department": "Sub-department | Sub-departments",

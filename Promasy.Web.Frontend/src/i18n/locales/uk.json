@@ -20,6 +20,8 @@
   "language": "Мова",
   "createPdfFile": "Створити PDF файл",
   "goBack": "Повернутись назад",
+  "sessionNotRefreshed": "Сервер зараз недоступний. Спробуйте трохи пізніше.",
+  "tryAgain": "Спробувати ще раз",
   "queryYear": "Рік запитів",
   "department": "Відділ | Відділи",
   "sub-department": "Підрозділ | Підрозділи",

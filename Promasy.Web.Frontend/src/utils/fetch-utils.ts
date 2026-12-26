@@ -1,4 +1,4 @@
-import { getCultureName } from "@/i18n";
+import { getCultureName, i18n } from "@/i18n";
 import { useSessionStore, SessionUser } from "@/store/session";
 import { Router } from "@/router";
 
@@ -72,6 +72,9 @@ async function typedFetchAsync<TOkResponse, TErrorResponse>(
     } else if (!retry) {
       // the server does not accept a token which it has just issued
       await Router.push({ name: "Logout" });
+    } else {
+      // the session is kept, but the token could not be refreshed now
+      response.error = { detail: i18n.global.t("sessionNotRefreshed") } as TErrorResponse;
     }
   } else {
     response.error = await safeReadJsonBodyAsync(fetchResponse) as TErrorResponse;

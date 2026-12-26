@@ -1,6 +1,10 @@
 <template>
   <Toast/>
   <router-view v-if="isSessionReady"></router-view>
+  <div v-else-if="isRestoreFailed" class="flex flex-col items-center justify-center gap-6 min-h-screen">
+    <Message severity="error" :closable="false">{{ t("sessionNotRefreshed") }}</Message>
+    <Button :label="t('tryAgain')" icon="pi pi-refresh" @click="restoreSessionAsync"></Button>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -18,21 +22,26 @@ import { useRouter } from "vue-router";
 initStores();
 
 const sessionStore = useSessionStore();
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const primeVue = usePrimeVue();
 const router = useRouter();
 // pages read the permissions while rendering, so they wait until the stored session is restored
 const isSessionReady = ref(false);
+const isRestoreFailed = ref(false);
 
 initLocale();
 initDarkMode();
-onMounted(async () => {
+onMounted(restoreSessionAsync);
+
+async function restoreSessionAsync() {
+  isRestoreFailed.value = false;
   try {
-    await initUserAsync();
-  } finally {
-    isSessionReady.value = true;
+    isSessionReady.value = await initUserAsync();
+  } catch {
+    // no answer from the server
   }
-});
+  isRestoreFailed.value = !isSessionReady.value;
+}
 
 function initDarkMode() {
   applyDarkMode(sessionStore.darkMode);
@@ -60,18 +69,24 @@ function initLocale() {
   });
 }
 
-async function initUserAsync() {
+/**
+ * @returns false when the token could not be refreshed, but the session is not over
+ */
+async function initUserAsync(): Promise<boolean> {
   const token = LocalStore.get(keys.token);
   if (token) {
     sessionStore.loginWithToken(token);
     if (isTokenExpired(token)) {
-      await sessionStore.refreshTokenAsync();
+      const isRefreshed = await sessionStore.refreshTokenAsync();
       if (!sessionStore.user) {
         await router.push({ name: "Login" });
+      } else if (!isRefreshed) {
+        return false;
       }
     } else {
       await sessionStore.loadPermissionsAsync();
     }
   }
+  return true;
 }
 </script>
