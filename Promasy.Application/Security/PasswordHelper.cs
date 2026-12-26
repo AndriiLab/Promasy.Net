@@ -22,11 +22,11 @@ public static class PasswordHelper
     /// Checks the password.
     /// </summary>
     /// <param name="password">password to check, an empty one is never valid</param>
-    /// <param name="hash">stored hash</param>
+    /// <param name="hash">stored hash, no password is valid for an empty one</param>
     /// <param name="salt">salt of the legacy application, <c>null</c> for BCrypt hashes</param>
     public static bool Validate(string password, string hash, long? salt)
     {
-        if (string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(password) || string.IsNullOrEmpty(hash))
         {
             return false;
         }

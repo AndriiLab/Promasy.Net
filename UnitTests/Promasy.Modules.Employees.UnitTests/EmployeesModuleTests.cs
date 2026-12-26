@@ -174,11 +174,12 @@ public class EmployeesModuleTests : IAsyncLifetime
         await AssertInvalidAsync(await SendAsync(HttpMethod.Post, "", New with { UserName = "user4" }), "UserName");
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-019")]
+    [Fact, Trait("Bug", "BUG-019")]
     public async Task Missing_roles_are_a_bad_request()
     {
         await AssertInvalidAsync(await SendAsync(HttpMethod.Post, "", New with { Roles = null! }), "Roles");
         await AssertInvalidAsync(await SendAsync(HttpMethod.Put, "/2", Changed with { Roles = null! }), "Roles");
+        await AssertInvalidAsync(await SendAsync(HttpMethod.Put, "/2", Changed with { Roles = null! }, RoleName.User, 2), "Roles");
     }
 
     [Fact]

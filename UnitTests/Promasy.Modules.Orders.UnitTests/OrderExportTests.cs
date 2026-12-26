@@ -187,16 +187,21 @@ public sealed class OrderExportTests : OrdersTestBase, IDisposable
         await AssertInvalidAsync(await ExportRequestAsync(null, []), "OrderIds");
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-035")]
+    [Fact, Trait("Bug", "BUG-035")]
     public async Task Missing_signers_are_a_bad_request()
     {
         await AssertInvalidAsync(await ExportRequestAsync([AddOrder(Budget)], null), "SignEmployees");
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-035")]
+    [Fact, Trait("Bug", "BUG-035")]
     public async Task Request_without_a_director_is_a_bad_request()
     {
         await AssertInvalidAsync(await ExportRequestAsync([AddOrder(Budget)], []), "SignEmployees");
+        await AssertInvalidAsync(await ExportRequestAsync([AddOrder(Budget)],
+            new() { [RoleName.ChiefEconomist] = AddEmployee(RoleName.ChiefEconomist) }), "SignEmployees");
+        Assert.Empty(Db.Data.Use(c => c.OrderGroups.ToList()));
+        Assert.Equal(HttpStatusCode.OK, (await ExportRequestAsync([AddOrder(Budget)],
+            new() { [RoleName.DeputyDirector] = AddEmployee(RoleName.DeputyDirector) })).StatusCode);
     }
 
     private Task<HttpResponseMessage> ExportRequestAsync(int[]? ids, Dictionary<RoleName, int>? signers) =>

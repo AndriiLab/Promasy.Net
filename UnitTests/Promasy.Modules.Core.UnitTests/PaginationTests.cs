@@ -56,12 +56,25 @@ public class PaginationTests : IDisposable
         Assert.Empty(response.Collection);
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-005")]
-    public async Task Unknown_order_field_does_not_fail_the_request()
+    [Theory, Trait("Bug", "BUG-005")]
+    [InlineData("Unknown")]
+    [InlineData("name")]
+    public async Task Unknown_order_field_does_not_fail_the_request(string orderBy)
     {
-        var response = await GetAsync(new PagedRequest(OrderBy: "Unknown"));
+        var response = await GetAsync(new PagedRequest(OrderBy: orderBy));
 
         Assert.Equal(5, response.Total);
+        Assert.Equal("CADBE", string.Concat(response.Collection));
+    }
+
+    [Theory, Trait("Bug", "BUG-005")]
+    [InlineData("Organization")]
+    [InlineData("SubDepartments")]
+    public async Task References_are_not_an_order_field(string orderBy)
+    {
+        var response = await _db.Open().Departments.AsNoTracking().PaginateAsync(new PagedRequest(OrderBy: orderBy), d => d.Id);
+
+        Assert.Equal([1, 2], response.Collection);
     }
 
     [Theory]

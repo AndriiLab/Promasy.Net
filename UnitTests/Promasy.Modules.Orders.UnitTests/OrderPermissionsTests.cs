@@ -94,12 +94,13 @@ public class OrderPermissionsTests : OrdersTestBase
     public async Task Export_needs_access_to_every_order()
     {
         var (own, foreign) = (AddOrder(Budgets[1]), AddOrder(Budgets[2]));
+        var director = Db.Data.AddEmployee(roles: RoleName.Director).Id;
 
         Assert.Equal(HttpStatusCode.OK, await ExportAsync(own));
         Assert.Equal(HttpStatusCode.Forbidden, await ExportAsync(own, foreign));
 
         Task<HttpStatusCode> ExportAsync(params int[] ids) =>
-            GetStatusAsync(HttpMethod.Post, "/export/pdf", new ExportToPdfRequest(ids, []), RoleName.User);
+            GetStatusAsync(HttpMethod.Post, "/export/pdf", new ExportToPdfRequest(ids, new() { [RoleName.Director] = director }), RoleName.User);
     }
 
     [Fact]

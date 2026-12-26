@@ -78,6 +78,9 @@ internal class CreateEmployeeRequestValidator : AbstractPermissionsValidator<Cre
             .MaximumLength(PersistenceConstant.FieldMini);
 
         RuleFor(r => r.Roles)
+            .Cascade(CascadeMode.Stop)
+            .NotNull()
+            .WithMessage(localizer["Employee must have one role"])
             .Must(r => r.Length == 1)
             .WithMessage(localizer["Employee must have one role"])
             .Must(employeeRules.CanHaveRoles)

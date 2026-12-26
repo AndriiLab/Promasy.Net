@@ -64,6 +64,9 @@ internal class UpdateEmployeeRequestValidator : AbstractPermissionsValidator<Upd
             .WithMessage(localizer["Only administrator can change sub-department of the employee"]);
         
         RuleFor(r => r.Roles)
+            .Cascade(CascadeMode.Stop)
+            .NotNull()
+            .WithMessage(localizer["Employee must have one role"])
             .Must(r => r.Length == 1)
             .WithMessage(localizer["Employee must have one role"]);
 
@@ -80,6 +83,7 @@ internal class UpdateEmployeeRequestValidator : AbstractPermissionsValidator<Upd
         RuleFor(r => r)
             .MustAsync((r,t) => employeeRules.CanHaveRolesAsync(r.Roles, r.Id, t))
             .WithMessage(localizer["You can assign only User role to the employee"])
-            .WithName(nameof(UpdateEmployeeRequest.Roles));
+            .WithName(nameof(UpdateEmployeeRequest.Roles))
+            .When(r => r.Roles is not null);
     }
 }

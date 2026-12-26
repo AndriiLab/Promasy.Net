@@ -166,13 +166,16 @@ public class EndpointTests
         Assert.Equal(expected, response.StatusCode);
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-004")]
-    public async Task Wrong_date_in_the_body_is_a_bad_request()
+    [Theory, Trait("Bug", "BUG-004")]
+    [InlineData("\"2025-02-30\"")]
+    [InlineData("\"\"")]
+    [InlineData("5")]
+    public async Task Wrong_date_in_the_body_is_a_bad_request(string date)
     {
         await using var host = await StartWithItemAsync();
 
         var response = await host.Client.PostAsync("/items",
-            new StringContent("""{"id":1,"name":"a","date":"2025-02-30"}""", Encoding.UTF8, "application/json"),
+            new StringContent($$"""{"id":1,"name":"a","date":{{date}}}""", Encoding.UTF8, "application/json"),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

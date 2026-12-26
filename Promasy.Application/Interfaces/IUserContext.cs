@@ -30,7 +30,7 @@ public interface IUserContext
     /// </summary>
     string GetLocalizationCulture();
     /// <summary>
-    /// Converts the time to the time zone from the <c>Time-Zone</c> header. Without the header the time stays in UTC.
+    /// Converts the time to the time zone from the <c>Time-Zone</c> header. Without the header or with an unknown zone the time stays in UTC.
     /// </summary>
     DateTime AsUserTime(DateTime utcTime);
     /// <summary>

@@ -186,6 +186,7 @@ public class CompositionTests(ApplicationFixture fixture) : IClassFixture<Applic
     [InlineData("Name must be unique")]
     [InlineData("You cannot perform this action")]
     [InlineData("Insufficient funds for the order")]
+    [InlineData("Director or deputy director must sign the orders")]
     [InlineData("Total cannot be less than the assigned amount")]
     [InlineData("Total cannot be less than the spent amount")]
     [InlineData("Item not exist")]

@@ -94,7 +94,7 @@ public class UserContextTests
         Assert.Equal(new DateTime(2025, 7, 1, 15, 0, 0), user.AsUserTime(new DateTime(2025, 7, 1, 12, 0, 0, DateTimeKind.Utc)));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-007")]
+    [Fact, Trait("Bug", "BUG-007")]
     public void Unknown_time_zone_is_ignored()
     {
         _http.Request.Headers["Time-Zone"] = "Mars/Olympus";

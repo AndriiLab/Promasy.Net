@@ -22,8 +22,10 @@ public class DateOnlyConverter : JsonConverter<DateOnly>
     public override DateOnly Read(ref Utf8JsonReader reader,
         Type typeToConvert, JsonSerializerOptions options)
     {
-        var value = reader.GetString();
-        return DateOnly.Parse(value!);
+        // other exceptions are not handled as a bad request
+        return DateOnly.TryParse(reader.GetString(), out var value)
+            ? value
+            : throw new JsonException("The value is not a date.");
     }
 
     public override void Write(Utf8JsonWriter writer, DateOnly value,

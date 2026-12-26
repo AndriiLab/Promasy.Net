@@ -57,10 +57,12 @@ public class PasswordHelperTests
         Assert.False(PasswordHelper.Validate(new string('a', 72) + "2", hash, null));
     }
 
-    [Fact(Explicit = true), Trait("Bug", "BUG-003")]
+    [Fact, Trait("Bug", "BUG-003")]
     public void Password_is_not_valid_for_an_employee_without_a_password()
     {
         Assert.False(PasswordHelper.Validate("password", string.Empty, null));
+        Assert.False(PasswordHelper.Validate("password", null!, null));
+        Assert.False(PasswordHelper.Validate("password", string.Empty, 1));
     }
 
     [Fact]

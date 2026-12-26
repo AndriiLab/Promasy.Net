@@ -42,8 +42,9 @@ public class UserContext : IUserContext
             return utcTime;
         }
         
-        var tzi = TimeZoneInfo.FindSystemTimeZoneById(tzName.ToString());
-        return TimeZoneInfo.ConvertTime(utcTime, tzi);
+        return TimeZoneInfo.TryFindSystemTimeZoneById(tzName.ToString(), out var tzi)
+            ? TimeZoneInfo.ConvertTime(utcTime, tzi)
+            : utcTime;
     }
 
     public bool HasRoles(params int[] roles) => roles.Any(r => GetPrincipal()?.IsInRole(r.ToString()) ?? false);
