@@ -70,23 +70,10 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
         if (oldRt.IsRevoked())
         {
             _logger.LogWarning("Found compromised Refresh Token {Id} for user {UserId}", oldRt.Id, oldRt.EmployeeId);
-            var childTokens = await _database.RefreshTokens
-                .FromSqlInterpolated(@$"
-                WITH RECURSIVE ""Initial"" AS (
-                SELECT *
-                    FROM ""PromasyCore"".""RefreshTokens""
-                WHERE ""Id"" = {oldRt.ReplacedByTokenId}
-                UNION ALL
-                SELECT S.*
-                    FROM ""Initial"" I
-                    JOIN ""PromasyCore"".""RefreshTokens"" S ON S.""Id"" = I.""ReplacedByTokenId""
-                    )
-                SELECT *
-                    FROM ""Initial""
-                ORDER BY ""Id""")
-                .ToListAsync();
+            var lastToken = await GetLastReplacementAsync(oldRt);
+            var compromisedTokens = lastToken?.IsActive() == true ? new[] { oldRt, lastToken } : new[] { oldRt };
 
-            foreach (var t in childTokens.Where(ct => ct.IsActive()).Concat(new []{ oldRt }))
+            foreach (var t in compromisedTokens)
             {
                 t.Revoked = DateTime.UtcNow;
                 t.ReasonRevoked = TokenRevokeReason.Compromised;
@@ -136,6 +123,30 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
         rt.ReasonRevoked = TokenRevokeReason.Revoked;
         rt.RevokedByIp = _userContext.GetIpAddress();
         await _database.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Follows the chain of replaced tokens. Only its last token can be active, the others were revoked when replaced.
+    /// </summary>
+    private async Task<RefreshToken?> GetLastReplacementAsync(RefreshToken token)
+    {
+        if (token.ReplacedByTokenId is null)
+        {
+            return null;
+        }
+
+        var replacements = await _database.RefreshTokens
+            .Where(rt => rt.EmployeeId == token.EmployeeId && rt.ReplacedByTokenId != null)
+            .Select(rt => new { rt.Id, ReplacedByTokenId = rt.ReplacedByTokenId!.Value })
+            .ToDictionaryAsync(rt => rt.Id, rt => rt.ReplacedByTokenId);
+
+        var lastId = token.ReplacedByTokenId.Value;
+        while (replacements.TryGetValue(lastId, out var nextId))
+        {
+            lastId = nextId;
+        }
+
+        return await _database.RefreshTokens.FirstOrDefaultAsync(rt => rt.Id == lastId);
     }
 
     // todo: rewrite to scheduled task
