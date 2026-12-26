@@ -28,7 +28,7 @@
     "@expo/spawn-async": "^1.8.0",
     "@intlify/unplugin-vue-i18n": "^11.2.10",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@types/tinycolor2": "^1.4.6",
     "@vitejs/plugin-vue": "^6.1.2",
     "sass": "^1.109.0",
