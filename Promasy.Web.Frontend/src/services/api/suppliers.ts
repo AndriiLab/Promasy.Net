@@ -56,6 +56,7 @@ export interface Supplier {
   name: string;
   comment: string | undefined;
   phone: string | undefined;
+  creatorId: number;
   editorId: number;
   editor: string;
   editedDate: Date;

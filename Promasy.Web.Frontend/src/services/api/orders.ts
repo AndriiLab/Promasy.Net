@@ -81,6 +81,7 @@ export interface OrderShort {
   financeId: number;
   subDepartmentId: number;
   departmentId: number;
+  creatorId: number;
   editorId: number;
   editor: string;
   editedDate: Date;
@@ -103,6 +104,7 @@ export interface Order {
   manufacturer?: Manufacturer;
   supplier?: Supplier;
   reason?: ReasonForSupplierChoice;
+  creatorId: number;
   editorId: number;
   editor: string;
   editedDate: string;

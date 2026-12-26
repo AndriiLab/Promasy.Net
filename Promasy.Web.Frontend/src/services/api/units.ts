@@ -52,6 +52,7 @@ export interface UpdateUnitRequest extends CreateUnitRequest {
 export interface Unit {
   id: number;
   name: string;
+  creatorId: number;
   editorId: number;
   editor: string;
   editedDate: Date;

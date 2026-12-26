@@ -266,6 +266,7 @@ import {getRolesAsSelectItems, RoleEnum} from "@/constants/RoleEnum";
 import DepartmentsApi from "@/services/api/departments";
 import EmployeesApi, { EmployeeShort } from "@/services/api/employees";
 import FinanceSourcesApi from "@/services/api/finances";
+import FinanceSubDepartmentsApi from "@/services/api/finance-sub-departments";
 import OrdersApi, { ExportToPdfRequest, Order, OrderShort } from "@/services/api/orders";
 import SubDepartmentsApi from "@/services/api/sub-departments";
 import FilesApi from "@/services/api/files";
@@ -276,7 +277,7 @@ import { SelectItem } from "@/utils/fetch-utils";
 import { capitalize } from "@/utils/string-utils";
 import { DataTablePageEvent, DataTableSortEvent } from "primevue/datatable";
 import { useToast } from "primevue/usetoast";
-import { onBeforeMount, reactive, ref, watch, computed } from "vue";
+import { nextTick, onBeforeMount, reactive, ref, watch, computed } from "vue";
 import { debounce } from "vue-debounce";
 import { useI18n } from "vue-i18n";
 import { RouteLocationRaw, useRoute, useRouter } from "vue-router";
@@ -305,7 +306,7 @@ const userAccessParams = computed<PermissionParams>(() => ({
 }));
 
 function getOrderAccessParams(order: OrderShort): PermissionParams {
-  return { userId: order.editorId, departmentId: order.departmentId, subDepartmentId: order.subDepartmentId };
+  return { userId: order.editorId, creatorId: order.creatorId, departmentId: order.departmentId, subDepartmentId: order.subDepartmentId };
 }
 
 // such users can list only the orders of their own department
@@ -399,6 +400,9 @@ async function initAsync() {
     isSuccess = await setSubDepartmentAsync(selectedSubDepartmentId);
   }
   const selectedFinanceSourceId = parseInt(route.params.financeId?.toString());
+  if (!isDepartmentLocked.value && isNaN(selectedDepartmentId) && !isNaN(selectedSubDepartmentId) && !isNaN(selectedFinanceSourceId) && isSuccess) {
+    isSuccess = await setFinanceSubDepartmentAsync(selectedSubDepartmentId, selectedFinanceSourceId);
+  }
   if (!isNaN(selectedFinanceSourceId) && isSuccess) {
     isSuccess = await setFinanceSourceAsync(selectedFinanceSourceId);
   }
@@ -409,8 +413,22 @@ async function initAsync() {
   }
 }
 
+// filters are set one by one while the page loads, so the path is updated only after that
+let runningInits = 0;
+let isPathOutdated = false;
+
 const debouncedInitAsync =
-  debounce(async () => await initAsync(), 400);
+  debounce(async () => {
+    runningInits++;
+    try {
+      await initAsync();
+    } finally {
+      runningInits--;
+    }
+    if (isPathOutdated) {
+      await setPathAsync();
+    }
+  }, 400);
 
 const debouncedSetPathAsync =
   debounce(async () => await setPathAsync(), 400);
@@ -433,6 +451,23 @@ async function setSubDepartmentAsync(id: number) {
   return response.success;
 }
 
+// this route has no department, so it is taken from the finance sub-department
+async function setFinanceSubDepartmentAsync(id: number, financeId: number) {
+  const response = await FinanceSubDepartmentsApi.get(id, financeId);
+  if (response.success) {
+    const data = response.data!;
+    if (departmentId.value !== data.departmentId) {
+      departments.value = [ { text: data.department, value: data.departmentId } ];
+      departmentId.value = data.departmentId;
+      // the selector resets the sub-department when the department changes
+      await nextTick();
+    }
+    subDepartments.value = [ { text: data.subDepartment, value: data.subDepartmentId } ];
+    subDepartmentId.value = data.subDepartmentId;
+  }
+  return response.success;
+}
+
 async function setFinanceSourceAsync(id: number) {
   const response = await FinanceSourcesApi.getById(id);
   if (response.success) {
@@ -448,6 +483,10 @@ async function setFinanceSourceAsync(id: number) {
 }
 
 async function setPathAsync() {
+  isPathOutdated = runningInits > 0;
+  if (isPathOutdated || !route.fullPath.includes("/orders/type")) {
+    return;
+  }
   let location: RouteLocationRaw;
   if (financeSourceId.value) {
     if (subDepartmentId.value) {

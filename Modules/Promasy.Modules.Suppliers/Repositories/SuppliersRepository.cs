@@ -56,7 +56,7 @@ internal class SuppliersRepository : ISupplierRules, ISuppliersRepository
             .PaginateAsync(request,
                 u => new SupplierDto(u.Id, u.Name, u.Comment, u.Phone, u.ModifierId ?? u.CreatorId,
                     PromasyDbFunction.GetEmployeeShortName(u.ModifierId ?? u.CreatorId),
-                    u.ModifiedDate ?? u.CreatedDate));
+                    u.ModifiedDate ?? u.CreatedDate, u.CreatorId));
     }
 
     public Task<SupplierDto?> GetByIdAsync(int id)
@@ -65,7 +65,7 @@ internal class SuppliersRepository : ISupplierRules, ISuppliersRepository
             .AsNoTracking()
             .Where(u => u.Id == id)
             .Select(u => new SupplierDto(u.Id, u.Name, u.Comment, u.Phone, u.ModifierId ?? u.CreatorId,
-                PromasyDbFunction.GetEmployeeShortName(u.ModifierId ?? u.CreatorId), u.ModifiedDate ?? u.CreatedDate))
+                PromasyDbFunction.GetEmployeeShortName(u.ModifierId ?? u.CreatorId), u.ModifiedDate ?? u.CreatedDate, u.CreatorId))
             .FirstOrDefaultAsync();
     }
 

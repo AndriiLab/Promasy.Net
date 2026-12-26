@@ -26,7 +26,7 @@ export default {
       case PermissionCondition.SameSubDepartment:
         return params.subDepartmentId === user.subDepartmentId;
       case PermissionCondition.SameUser:
-        return params.userId === user.id;
+        return params.userId === user.id || params.creatorId === user.id;
       default:
         return false;
     }
@@ -34,7 +34,9 @@ export default {
 }
 
 export class PermissionParams {
+  /** the user from the record: its last editor, or the user itself */
   public userId?: number;
+  public creatorId?: number;
   public subDepartmentId?: number;
   public departmentId?: number;
   public organizationId?: number;

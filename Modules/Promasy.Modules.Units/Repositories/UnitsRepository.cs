@@ -54,7 +54,7 @@ internal class UnitsRepository : IUnitRules, IUnitsRepository
             .PaginateAsync(request,
                 u => new UnitDto(u.Id, u.Name, u.ModifierId ?? u.CreatorId,
                     PromasyDbFunction.GetEmployeeShortName(u.ModifierId ?? u.CreatorId),
-                    u.ModifiedDate ?? u.CreatedDate));
+                    u.ModifiedDate ?? u.CreatedDate, u.CreatorId));
     }
 
     public Task<UnitDto?> GetByIdAsync(int id)
@@ -63,7 +63,7 @@ internal class UnitsRepository : IUnitRules, IUnitsRepository
             .AsNoTracking()
             .Where(u => u.Id == id)
             .Select(u => new UnitDto(u.Id, u.Name, u.ModifierId ?? u.CreatorId,
-                PromasyDbFunction.GetEmployeeShortName(u.ModifierId ?? u.CreatorId), u.ModifiedDate ?? u.CreatedDate))
+                PromasyDbFunction.GetEmployeeShortName(u.ModifierId ?? u.CreatorId), u.ModifiedDate ?? u.CreatedDate, u.CreatorId))
             .FirstOrDefaultAsync();
     }
 

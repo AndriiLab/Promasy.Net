@@ -130,7 +130,7 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
                     o.FinanceSubDepartment.SubDepartment.DepartmentId,
                     o.ModifierId ?? o.CreatorId,
                     PromasyDbFunction.GetEmployeeShortName(o.ModifierId ?? o.CreatorId),
-                    o.ModifiedDate ?? o.CreatedDate));
+                    o.ModifiedDate ?? o.CreatedDate, o.CreatorId));
 
         return new OrderPagedResponse
         {
@@ -200,7 +200,7 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
                 o.ReasonId.HasValue ? new OrderReasonForSupplierChoiceShortDto(o.ReasonId.Value, o.Reason.Name) : null,
                 o.ModifierId ?? o.CreatorId,
                 PromasyDbFunction.GetEmployeeShortName(o.ModifierId ?? o.CreatorId),
-                o.ModifiedDate ?? o.CreatedDate))
+                o.ModifiedDate ?? o.CreatedDate, o.CreatorId))
             .FirstOrDefaultAsync();
     }
 
@@ -221,7 +221,7 @@ internal class OrdersRepository : IOrderRules, IOrdersRepository
                 o.ReasonId.HasValue ? new OrderReasonForSupplierChoiceShortDto(o.ReasonId.Value, o.Reason.Name) : null,
                 o.ModifierId ?? o.CreatorId,
                 PromasyDbFunction.GetEmployeeShortName(o.ModifierId ?? o.CreatorId),
-                o.ModifiedDate ?? o.CreatedDate))
+                o.ModifiedDate ?? o.CreatedDate, o.CreatorId))
             .ToListAsync();
     }
 

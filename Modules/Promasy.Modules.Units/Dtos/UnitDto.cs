@@ -4,7 +4,7 @@ using Riok.Mapperly.Abstractions;
 
 namespace Promasy.Modules.Units.Dtos;
 
-internal record UnitDto(int Id, string Name, int EditorId = default, string Editor = "", DateTime EditedDate = default)
+internal record UnitDto(int Id, string Name, int EditorId = default, string Editor = "", DateTime EditedDate = default, int CreatorId = default)
     : EntityDto(Id, EditorId, Editor, EditedDate);
 
 internal record CreateUnitDto(string Name);

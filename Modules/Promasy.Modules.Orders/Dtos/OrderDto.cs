@@ -9,12 +9,12 @@ public record OrderDto(int Id, string Description, string? CatNum,
         OrderSubDepartmentDto SubDepartment, OrderDepartmentDto Department,
         OrderManufacturerDto? Manufacturer, OrderSupplierDto? Supplier,
         OrderReasonForSupplierChoiceShortDto? Reason, int EditorId = default, string Editor = "",
-        DateTime EditedDate = default)
+        DateTime EditedDate = default, int CreatorId = default)
     : EntityDto(Id, EditorId, Editor, EditedDate);
 
 public record OrderShortDto(int Id, string Description, decimal Total, int Status,
         int FinanceId, int SubDepartmentId, int DepartmentId,
-        int EditorId = default, string Editor = "", DateTime EditedDate = default)
+        int EditorId = default, string Editor = "", DateTime EditedDate = default, int CreatorId = default)
     : EntityDto(Id, EditorId, Editor, EditedDate);
 
 public record OrderSuggestionDto(int Id, string Description, string? CatNum,

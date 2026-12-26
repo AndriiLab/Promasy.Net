@@ -53,7 +53,7 @@ internal class ReasonForSupplierChoiceRepository : IReasonForSupplierChoiceRules
             .PaginateAsync(request,
                 r => new ReasonForSupplierChoiceDto(r.Id, r.Name, r.ModifierId ?? r.CreatorId,
                     PromasyDbFunction.GetEmployeeShortName(r.ModifierId ?? r.CreatorId),
-                    r.ModifiedDate ?? r.CreatedDate));
+                    r.ModifiedDate ?? r.CreatedDate, r.CreatorId));
     }
 
     public Task<ReasonForSupplierChoiceDto?> GetByIdAsync(int id)
@@ -62,7 +62,7 @@ internal class ReasonForSupplierChoiceRepository : IReasonForSupplierChoiceRules
             .AsNoTracking()
             .Where(r => r.Id == id)
             .Select(r => new ReasonForSupplierChoiceDto(r.Id, r.Name, r.ModifierId ?? r.CreatorId,
-                PromasyDbFunction.GetEmployeeShortName(r.ModifierId ?? r.CreatorId), r.ModifiedDate ?? r.CreatedDate))
+                PromasyDbFunction.GetEmployeeShortName(r.ModifierId ?? r.CreatorId), r.ModifiedDate ?? r.CreatedDate, r.CreatorId))
             .FirstOrDefaultAsync();
     }
 

@@ -52,6 +52,7 @@ export interface UpdateReasonForSupplierChoiceRequest extends CreateReasonForSup
 export interface ReasonForSupplierChoice {
   id: number;
   name: string;
+  creatorId: number;
   editorId: number;
   editor: string;
   editedDate: Date;

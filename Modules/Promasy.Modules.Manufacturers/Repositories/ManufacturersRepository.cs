@@ -54,7 +54,7 @@ internal class ManufacturersRepository : IManufacturerRules, IManufacturersRepos
             .PaginateAsync(request,
                 u => new ManufacturerDto(u.Id, u.Name, u.ModifierId ?? u.CreatorId,
                     PromasyDbFunction.GetEmployeeShortName(u.ModifierId ?? u.CreatorId),
-                    u.ModifiedDate ?? u.CreatedDate));
+                    u.ModifiedDate ?? u.CreatedDate, u.CreatorId));
     }
 
     public Task<ManufacturerDto?> GetByIdAsync(int id)
@@ -63,7 +63,7 @@ internal class ManufacturersRepository : IManufacturerRules, IManufacturersRepos
             .AsNoTracking()
             .Where(u => u.Id == id)
             .Select(u => new ManufacturerDto(u.Id, u.Name, u.ModifierId ?? u.CreatorId,
-                PromasyDbFunction.GetEmployeeShortName(u.ModifierId ?? u.CreatorId), u.ModifiedDate ?? u.CreatedDate))
+                PromasyDbFunction.GetEmployeeShortName(u.ModifierId ?? u.CreatorId), u.ModifiedDate ?? u.CreatedDate, u.CreatorId))
             .FirstOrDefaultAsync();
     }
 

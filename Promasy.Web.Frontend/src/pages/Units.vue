@@ -55,9 +55,9 @@
           </Column>
           <Column headerStyle="min-width:10rem;">
             <template #body="slotProps">
-              <Button v-if="canAccess(PermissionAction.Update, { userId: slotProps.data.editorId })" 
+              <Button v-if="canAccess(PermissionAction.Update, { userId: slotProps.data.editorId, creatorId: slotProps.data.creatorId })" 
                       icon="pi pi-pencil" class="p-button-rounded  mr-2" severity="success" @click="edit(slotProps.data)"/>
-              <Button v-if="canAccess(PermissionAction.Delete, { userId: slotProps.data.editorId })" 
+              <Button v-if="canAccess(PermissionAction.Delete, { userId: slotProps.data.editorId, creatorId: slotProps.data.creatorId })" 
                       icon="pi pi-trash" class="p-button-rounded  mt-2" severity="warning" @click="confirmDelete(slotProps.data)"/>
             </template>
           </Column>

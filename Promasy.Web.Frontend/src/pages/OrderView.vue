@@ -367,6 +367,7 @@ function canAccess(tag: string, action: PermissionAction, params: PermissionPara
 const canSave = computed(() =>
   canAccess(PermissionTag.Order, isCreate.value ? PermissionAction.Create : PermissionAction.Update, {
     userId: model.value.editorId,
+    creatorId: model.value.creatorId,
     departmentId: model.value.departmentId,
     subDepartmentId: model.value.subDepartmentId,
   }));
@@ -676,6 +677,7 @@ function mapToModel(order: Order): OrderModel {
     editor: order.editor,
     editedDate: order.editedDate,
     editorId: order.editorId,
+    creatorId: order.creatorId,
   } as OrderModel;
 }
 
@@ -781,6 +783,7 @@ interface OrderModel {
   editor?: string;
   editedDate?: string;
   editorId?: number;
+  creatorId?: number;
 }
 
 interface SuggestionsTablePaging extends TablePagingData {
